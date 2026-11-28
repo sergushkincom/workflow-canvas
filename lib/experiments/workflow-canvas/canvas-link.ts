@@ -7,6 +7,7 @@ const lz = lzString as unknown as {
   decompressFromEncodedURIComponent(input: string): string | null;
 };
 
+import { DEFAULT_ASK_BELOW, readAskBelow } from "./autonomy";
 import { findCredential, nodeAcceptsCredential } from "./credentials";
 import { OPERATORS, SOURCES, getField } from "./data";
 import { getNodeType, nodeTypeIsTrigger } from "./node-types";
@@ -97,13 +98,15 @@ type ShareAction = {
 
 export type ShareNode = ShareTrigger | ShareCondition | ShareAction;
 
-/** Nodes, the edges that join them in order, and the canvas scroll position. */
+/** Nodes, the edges that join them in order, the canvas scroll position, and the ask-me line. */
 export type CanvasSnapshot = {
   v: 1;
   name: string;
   nodes: ShareNode[];
   edges: ShareEdge[];
   viewport: ShareViewport;
+  /** Ask a person when the classify step is under this percent. */
+  askBelow: number;
 };
 
 export type DecodeResult =
@@ -427,7 +430,15 @@ function parseSnapshot(value: unknown): CanvasSnapshot | null {
   if (!edgesMatch(nodes, edges)) {
     return null;
   }
-  return { v: 1, name, nodes, edges, viewport };
+  let askBelow = DEFAULT_ASK_BELOW;
+  if (value.askBelow !== undefined) {
+    const read = readAskBelow(value.askBelow);
+    if (read === null) {
+      return null;
+    }
+    askBelow = read;
+  }
+  return { v: 1, name, nodes, edges, viewport, askBelow };
 }
 
 function shareRow(row: ConditionRow): ShareRow {
@@ -451,6 +462,7 @@ export function snapshotFromFlow(
   name: string,
   flow: Flow,
   viewport: ShareViewport,
+  askBelow: number = DEFAULT_ASK_BELOW,
 ): CanvasSnapshot | null {
   const trigger: ShareTrigger = {
     type: "trigger",
@@ -507,6 +519,7 @@ export function snapshotFromFlow(
     nodes,
     edges: edgesFor(nodes),
     viewport,
+    askBelow,
   });
 }
 

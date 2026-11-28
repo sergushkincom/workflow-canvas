@@ -184,7 +184,7 @@
     width: 0%;
   }
   to {
-    width: 62%;
+    width: var(--confidence, 62%);
   }
 }
 
@@ -270,9 +270,28 @@
 }
 
 .animate-confidence-fill {
-  width: 62%;
+  width: var(--confidence, 62%);
   background: var(--accent);
   animation: confidence-fill 400ms ease-out forwards;
+}
+
+.autonomy-badge {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.autonomy-slider {
+  width: 96px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.autonomy-slider:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .animate-decision-in {
@@ -367,7 +386,11 @@
 
   .animate-confidence-fill {
     animation: none;
-    width: 62%;
+    width: var(--confidence, 62%);
+  }
+
+  .autonomy-badge {
+    transition: none;
   }
 
   .animate-decision-in {

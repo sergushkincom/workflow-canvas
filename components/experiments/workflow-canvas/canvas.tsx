@@ -52,6 +52,11 @@ import { TriggerNodeCard } from "./trigger-node";
 import { useIdleNudge } from "./use-idle-nudge";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
+  DEFAULT_ASK_BELOW,
+  STEP_CONFIDENCE,
+  autonomyFor,
+} from "@/lib/experiments/workflow-canvas/autonomy";
+import {
   CLASSIFY_REASONING,
   CLASSIFY_STEP_ID,
   SEED_CONDITION,
@@ -71,6 +76,7 @@ import {
   evaluateConditionNode,
   idsBelow,
   idleRun,
+  classifyStreamDurationMs,
   nextPendingId,
   orderedRunIds,
   runReducer,
@@ -264,16 +270,19 @@ function useRunDriver(
   dispatchRun: Dispatch<RunAction>,
   startedAtRef: MutableRefObject<Record<string, number>>,
   setStartedAt: Dispatch<SetStateAction<Record<string, number>>>,
+  askBelow: number,
 ) {
   const bag = useRef(new TimerBag());
   const runRef = useRef(run);
   const flowRef = useRef(flow);
+  const askBelowRef = useRef(askBelow);
 
   // Keep the "latest value" refs in sync after each render (refs must not be
   // written during render). Declared first so it runs before the effects below.
   useEffect(() => {
     runRef.current = run;
     flowRef.current = flow;
+    askBelowRef.current = askBelow;
   });
 
   const activeId = runningId(run);
@@ -336,7 +345,20 @@ function useRunDriver(
     }
 
     if (activeId === CLASSIFY_STEP_ID) {
-      const finishAwaiting = () => {
+      const finishClassify = () => {
+        const started = startedAtRef.current[CLASSIFY_STEP_ID];
+        const elapsedMs =
+          started != null
+            ? Math.max(0, Date.now() - started)
+            : classifyStreamDurationMs();
+        if (autonomyFor(askBelowRef.current) === "alone") {
+          dispatchRun({
+            type: "decideAlone",
+            elapsedMs,
+            confidence: STEP_CONFIDENCE,
+          });
+          return;
+        }
         dispatchRun({
           type: "enterAwaiting",
           id: CLASSIFY_STEP_ID,
@@ -344,7 +366,7 @@ function useRunDriver(
       };
 
       if (reduced) {
-        timers.setTimeout(finishAwaiting, 0);
+        timers.setTimeout(finishClassify, 0);
         return () => timers.clearAll();
       }
 
@@ -357,7 +379,7 @@ function useRunDriver(
           });
           if (nextLen >= CLASSIFY_REASONING.length) {
             timers.clearInterval(interval);
-            finishAwaiting();
+            finishClassify();
           }
         }, STREAM_CHAR_MS);
       }, AI_THINK_DELAY_MS);
@@ -390,7 +412,7 @@ function useRunDriver(
     }, reduced ? 0 : CONDITION_MS);
 
     return () => timers.clearAll();
-  }, [run.phase, activeId, dispatchRun]);
+  }, [run.phase, activeId, dispatchRun, startedAtRef]);
 }
 
 export function WorkflowCanvas({
@@ -401,6 +423,7 @@ export function WorkflowCanvas({
   autoFocusTitle = false,
   initialHighlight,
   initialViewport,
+  initialAskBelow,
   onFlowChange,
 }: {
   captureState?: CaptureState;
@@ -414,6 +437,7 @@ export function WorkflowCanvas({
     undoFlow: Flow;
   };
   initialViewport?: ShareViewport;
+  initialAskBelow?: number;
   onFlowChange?: (flow: Flow) => void;
 }) {
   const frozen = Boolean(captureState);
@@ -424,6 +448,9 @@ export function WorkflowCanvas({
       flow
         ? { flow, selectedId: null, triggerHintVisible: false }
         : initialFlowState,
+  );
+  const [askBelow, setAskBelow] = useState(
+    initialAskBelow ?? DEFAULT_ASK_BELOW,
   );
   const [run, dispatchRun] = useReducer(
     runReducer,
@@ -521,6 +548,7 @@ export function WorkflowCanvas({
     dispatchRun,
     startedAtRef,
     setStartedAt,
+    askBelow,
   );
 
   useEffect(() => {
@@ -613,10 +641,15 @@ export function WorkflowCanvas({
 
   async function onCopyLink() {
     const scroller = canvasRef.current;
-    const snapshot = snapshotFromFlow(title, state.flow, {
-      x: scroller?.scrollLeft ?? 0,
-      y: scroller?.scrollTop ?? 0,
-    });
+    const snapshot = snapshotFromFlow(
+      title,
+      state.flow,
+      {
+        x: scroller?.scrollLeft ?? 0,
+        y: scroller?.scrollTop ?? 0,
+      },
+      askBelow,
+    );
     const message = await copyCanvasLink(window.location.href, snapshot);
     setToast({ id: Date.now(), message });
   }
@@ -630,6 +663,20 @@ export function WorkflowCanvas({
     dispatchRun({ type: "stop" });
     startedAtRef.current = {};
     setStartedAt({});
+  }
+
+  function onAskBelow(next: number) {
+    if (editingLocked || next === askBelow) {
+      return;
+    }
+    setAskBelow(next);
+    if (run.phase === "done") {
+      dispatchRun({
+        type: "markConfigStale",
+        id: CLASSIFY_STEP_ID,
+        orderedIds: orderedRunIds(state.flow),
+      });
+    }
   }
 
   function startRun() {
@@ -769,11 +816,8 @@ export function WorkflowCanvas({
   }
 
   const classifyState = run.nodeStates[CLASSIFY_STEP_ID];
-  const showClassify =
-    run.phase !== "idle" &&
-    classifyState !== undefined &&
-    classifyState !== "pending" &&
-    classifyState !== "skipped";
+  const showClassify = classifyState !== "skipped";
+  const classifyAutonomy = autonomyFor(askBelow);
   const dragPreview = dragTypeId ? getNodeType(dragTypeId) : undefined;
 
   return (
@@ -825,6 +869,9 @@ export function WorkflowCanvas({
           resultsStale={resultsStale}
           onTestRun={startRun}
           onStop={stopRun}
+          askBelow={askBelow}
+          askBelowDisabled={frozen || editingLocked}
+          onAskBelow={onAskBelow}
         />
         <div className="relative min-h-0 min-w-0 flex-1">
         <div
@@ -994,7 +1041,7 @@ export function WorkflowCanvas({
               />
             ) : null}
 
-            {showClassify && classifyState ? (
+            {showClassify ? (
               <>
                 <Connector
                   dropId="insert-before-ai"
@@ -1003,7 +1050,9 @@ export function WorkflowCanvas({
                   flow={edgeFlowForTarget(classifyState)}
                 />
                 <AiStepNode
-                  state={classifyState}
+                  state={classifyState ?? "pending"}
+                  autonomy={classifyAutonomy}
+                  askBelow={askBelow}
                   streamedText={run.streamedText}
                   output={run.outputs[CLASSIFY_STEP_ID]}
                   elapsedMs={run.elapsed[CLASSIFY_STEP_ID]}

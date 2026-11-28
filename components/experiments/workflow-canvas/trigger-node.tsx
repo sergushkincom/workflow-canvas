@@ -82,6 +82,7 @@ export function TriggerNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        autonomy="alone"
       >
         <div
           className="flex items-center gap-2.5"

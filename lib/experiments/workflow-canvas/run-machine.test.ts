@@ -356,6 +356,38 @@ describe("run machine", () => {
     }
   });
 
+  test("decideAlone records the step's own classification and ends the run", () => {
+    const flow = demoFlow();
+    let run = finish(createRun(flow), "trigger", "done", triggerOutput(), TRIGGER_MS);
+    run = finish(run, SEED_CONDITION.id, "passed", "Condition met", CONDITION_MS);
+    run = runReducer(run, { type: "markRunning", id: CLASSIFY_STEP_ID });
+    run = runReducer(run, { type: "appendStream", fullText: CLASSIFY_REASONING });
+    const elapsedMs = classifyStreamDurationMs();
+    const done = runReducer(run, {
+      type: "decideAlone",
+      elapsedMs,
+      confidence: 62,
+    });
+
+    assert.equal(done.phase, "done");
+    assert.equal(done.decision, "automatic");
+    assert.equal(done.classifyLabel, "Billing dispute");
+    assert.equal(done.nodeStates[CLASSIFY_STEP_ID], "done");
+    assert.equal(
+      done.outputs[CLASSIFY_STEP_ID],
+      "Classified as Billing dispute · decided at 62%",
+    );
+    assert.equal(
+      done.resultText,
+      "Routed to Billing · assigned to the on-call agent",
+    );
+    assert.equal(done.elapsed[CLASSIFY_STEP_ID], elapsedMs);
+    assert.equal(done.totalMs, TRIGGER_MS + CONDITION_MS + elapsedMs);
+    assert.equal(done.streamedText, CLASSIFY_REASONING);
+    assert.equal(done.nodeStates.trigger, "done");
+    assert.equal(done.nodeStates[SEED_CONDITION.id], "passed");
+  });
+
   test("escalate ends the run without a classification and sends it to triage", () => {
     const paused = reachPause();
     const done = runReducer(paused, { type: "escalate", elapsedMs: 1800 });

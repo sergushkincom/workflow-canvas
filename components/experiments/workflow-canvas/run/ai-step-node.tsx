@@ -7,6 +7,10 @@ import { DecisionPanel, type DecisionLabel } from "./decision-panel";
 import { NodeShell } from "../node-shell";
 import { RunNodeFooter } from "./run-node-footer";
 import {
+  STEP_CONFIDENCE,
+  type Autonomy,
+} from "@/lib/experiments/workflow-canvas/autonomy";
+import {
   CLASSIFY_STEP_ID,
   formatClockTime,
   type NodeRunState,
@@ -24,6 +28,8 @@ import {
 
 type AiStepNodeProps = {
   state: NodeRunState;
+  autonomy: Autonomy;
+  askBelow: number;
   streamedText: string;
   output?: string;
   elapsedMs?: number;
@@ -57,6 +63,8 @@ function stillAfterMs(): number {
 
 export function AiStepNode({
   state,
+  autonomy,
+  askBelow,
   streamedText,
   output,
   elapsedMs,
@@ -117,6 +125,7 @@ export function AiStepNode({
         dimmed={dimmed}
         running={running}
         runDurationMs={classifyStreamDurationMs()}
+        autonomy={autonomy}
       >
         <div
           className="flex items-center gap-2.5 border-b"
@@ -178,10 +187,18 @@ export function AiStepNode({
           >
             Thinking…
           </p>
+        ) : state === "pending" ? (
+          <p
+            className="text-[13px] leading-[1.4]"
+            style={{ color: color.muted, paddingInline: 16, paddingBlock: 12 }}
+          >
+            Reaches {STEP_CONFIDENCE}% on this ticket.
+          </p>
         ) : null}
 
         {awaiting ? (
           <DecisionPanel
+            askBelow={askBelow}
             onConfirm={(label) => {
               onConfirm(label, decisionElapsed());
             }}

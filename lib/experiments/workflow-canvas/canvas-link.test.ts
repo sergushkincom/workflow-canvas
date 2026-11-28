@@ -8,6 +8,7 @@ const lz = lzString as unknown as {
   decompressFromEncodedURIComponent(input: string): string | null;
 };
 
+import { DEFAULT_ASK_BELOW } from "./autonomy";
 import {
   MAX_SHARE_URL_LENGTH,
   decodeCanvasHash,
@@ -96,12 +97,14 @@ describe("canvas link", () => {
     const encoded = new URL(link.url).hash.slice("#c.".length);
     const payload = JSON.parse(lz.decompressFromEncodedURIComponent(encoded) ?? "");
     assert.deepEqual(Object.keys(payload).sort(), [
+      "askBelow",
       "edges",
       "name",
       "nodes",
       "v",
       "viewport",
     ]);
+    assert.equal(payload.askBelow, DEFAULT_ASK_BELOW);
     assert.equal(payload.viewport.x, 4);
     assert.equal(payload.viewport.y, 9);
     assert.equal(payload.nodes[0].type, "trigger");
@@ -156,6 +159,57 @@ describe("canvas link", () => {
       assert.equal(decoded.ok, false);
       if (!decoded.ok) {
         assert.equal(decoded.reason, "invalid");
+      }
+    }
+  });
+
+  test("keeps the ask-me line, and older links without it use the default", () => {
+    const snapshot = snapshotFromFlow(
+      "Support triage",
+      initialFlowState.flow,
+      { x: 0, y: 0 },
+      50,
+    );
+    assert.ok(snapshot);
+    assert.equal(snapshot.askBelow, 50);
+    const link = shareLinkFor(PAGE, snapshot);
+    assert.equal(link.ok, true);
+    if (!link.ok) {
+      return;
+    }
+    const decoded = decodeCanvasHash(new URL(link.url).hash, link.url.length);
+    assert.equal(decoded.ok, true);
+    if (!decoded.ok) {
+      return;
+    }
+    assert.equal(decoded.snapshot.askBelow, 50);
+
+    const legacy = snapshotFromFlow(
+      "Support triage",
+      initialFlowState.flow,
+      { x: 0, y: 0 },
+    );
+    assert.ok(legacy);
+    const withoutLine = { ...legacy } as Omit<typeof legacy, "askBelow"> & {
+      askBelow?: number;
+    };
+    delete withoutLine.askBelow;
+    const encoded = lz.compressToEncodedURIComponent(JSON.stringify(withoutLine));
+    const opened = decodeCanvasHash(`#c.${encoded}`, 800);
+    assert.equal(opened.ok, true);
+    if (!opened.ok) {
+      return;
+    }
+    assert.equal(opened.snapshot.askBelow, DEFAULT_ASK_BELOW);
+
+    for (const askBelow of [62.5, -1, 101, "80"]) {
+      const broken = lz.compressToEncodedURIComponent(
+        JSON.stringify({ ...legacy, askBelow }),
+      );
+      const rejected = decodeCanvasHash(`#c.${broken}`, 800);
+      assert.equal(rejected.ok, false);
+      if (!rejected.ok) {
+        assert.equal(rejected.reason, "invalid");
       }
     }
   });

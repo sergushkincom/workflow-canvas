@@ -36,7 +36,7 @@ export type Run = {
    * `edited` is the step that changed. `upstream` ran after that step.
    */
   stale: Record<string, StaleReason>;
-  decision?: "confirmed" | "escalated";
+  decision?: "confirmed" | "escalated" | "automatic";
   totalMs?: number;
   resultText?: string;
   classifyLabel?: "Billing dispute" | "Integration issue";
@@ -56,6 +56,7 @@ export type RunAction =
     }
   | { type: "appendStream"; fullText: string }
   | { type: "enterAwaiting"; id: string }
+  | { type: "decideAlone"; elapsedMs: number; confidence: number }
   | {
       type: "confirm";
       label: "Billing dispute" | "Integration issue";
@@ -190,6 +191,29 @@ export function runReducer(state: Run, action: RunAction): Run {
         phase: "awaiting-decision",
         nodeStates: { ...state.nodeStates, [action.id]: "awaiting" },
         streamedText: CLASSIFY_REASONING,
+      };
+    }
+    case "decideAlone": {
+      const label = "Billing dispute";
+      const elapsed = {
+        ...state.elapsed,
+        [CLASSIFY_STEP_ID]: action.elapsedMs,
+      };
+      const totalMs = sumElapsed(elapsed);
+      return {
+        ...state,
+        phase: "done",
+        decision: "automatic",
+        classifyLabel: label,
+        nodeStates: { ...state.nodeStates, [CLASSIFY_STEP_ID]: "done" },
+        outputs: {
+          ...state.outputs,
+          [CLASSIFY_STEP_ID]: `Classified as ${label} · decided at ${action.confidence}%`,
+        },
+        elapsed,
+        totalMs,
+        streamedText: CLASSIFY_REASONING,
+        resultText: "Routed to Billing · assigned to the on-call agent",
       };
     }
     case "confirm": {

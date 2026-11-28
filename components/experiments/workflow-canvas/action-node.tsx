@@ -73,6 +73,7 @@ export function ActionNodeCard({
         }
         readOnly={readOnly}
         highlighted={highlighted}
+        autonomy="alone"
       >
         <div className="flex items-center gap-2.5" style={{ padding: 16 }}>
           <PaletteIconTile icon={icon} tintKey={tintKey} />
