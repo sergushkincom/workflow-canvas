@@ -131,6 +131,7 @@ export function ConditionNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        autonomy="alone"
       >
         <div
           className="flex items-center gap-2.5 border-b"

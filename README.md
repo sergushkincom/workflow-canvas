@@ -99,13 +99,14 @@ list of things I chose not to build is part of the work.
 
 ## What I'd test next
 
-62% is arbitrary — a number that reads as clearly unsure without being useless. The
-design problem I actually want to solve is who sets that threshold, how a team tunes
-"decide alone" versus "ask me" per workflow, and whether that setting is still legible
-six months later.
+The line between deciding alone and asking is a control on the canvas now. Ask me
+below a percentage you set. On this ticket the classify step still reaches 62%. At
+or above your line it classifies and continues. Under it, it stops and says why. Each
+step shows whether it will run alone or ask, and Copy link keeps the percentage with
+the canvas. The default is 80%, so this ticket still waits.
 
-My prediction: teams set it once and never revisit it, which means the interface has to
-surface the drift on its own.
+I still don't know whether a team sets that number once and never looks again. The
+badges are there so the choice stays on the flow.
 
 ## The assistant — honest at build time too
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { AutonomyControl } from "./autonomy-control";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -35,6 +36,9 @@ type TopBarProps = {
   onCopyLink?: () => void;
   helperOpen?: boolean;
   onToggleHelper?: () => void;
+  askBelow: number;
+  askBelowDisabled?: boolean;
+  onAskBelow: (value: number) => void;
 };
 
 export function TopBar({
@@ -50,6 +54,9 @@ export function TopBar({
   onCopyLink,
   helperOpen = false,
   onToggleHelper,
+  askBelow,
+  askBelowDisabled = false,
+  onAskBelow,
 }: TopBarProps) {
   const stepLabel = stepCount === 1 ? "1 step" : `${stepCount} steps`;
   const summary =
@@ -99,7 +106,12 @@ export function TopBar({
           Draft
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <AutonomyControl
+          value={askBelow}
+          disabled={askBelowDisabled}
+          onChange={onAskBelow}
+        />
         {onToggleHelper ? (
           <Button
             type="button"

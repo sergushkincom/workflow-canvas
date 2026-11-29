@@ -60,6 +60,7 @@ type EditorSession = {
   flow: Flow;
   autoFocusTitle: boolean;
   viewport?: ShareViewport;
+  askBelow?: number;
   highlight?: {
     ids: string[];
     summary: string;
@@ -88,6 +89,7 @@ function editorFromShare(
     flow: flowFromSnapshot(snapshot),
     autoFocusTitle: false,
     viewport: snapshot.viewport,
+    askBelow: snapshot.askBelow,
   };
 }
 
@@ -325,6 +327,7 @@ export function WorkflowApp({
             autoFocusTitle={editor.autoFocusTitle}
             initialHighlight={editor.highlight}
             initialViewport={editor.viewport}
+            initialAskBelow={editor.askBelow}
             onFlowChange={rememberFlow}
           />
         ) : (

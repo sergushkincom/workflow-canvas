@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 
+import { AutonomyBadge } from "./autonomy-badge";
 import { ResizeHandles } from "./resize-handles";
 import { cn } from "@/lib/utils";
+import type { Autonomy } from "@/lib/experiments/workflow-canvas/autonomy";
 import {
   accent,
   color,
@@ -38,6 +40,7 @@ type NodeShellProps = {
   running?: boolean;
   runDurationMs?: number;
   highlighted?: boolean;
+  autonomy: Autonomy;
 };
 
 export function NodeShell({
@@ -55,6 +58,7 @@ export function NodeShell({
   running = false,
   runDurationMs,
   highlighted = false,
+  autonomy,
 }: NodeShellProps) {
   const tint = typeTint[tintKey];
 
@@ -74,19 +78,22 @@ export function NodeShell({
         borderRadius: highlighted ? 14 : undefined,
       }}
     >
-      <span
-        className="inline-flex items-center font-medium tracking-[0.04em] uppercase"
-        style={{
-          background: tint.tint,
-          color: tint.ink,
-          fontSize: 11,
-          fontWeight: 500,
-          borderRadius: 6,
-          paddingInline: 8,
-          paddingBlock: 2,
-        }}
-      >
-        {chip}
+      <span className="flex w-full items-center justify-between gap-2">
+        <span
+          className="inline-flex items-center font-medium tracking-[0.04em] uppercase"
+          style={{
+            background: tint.tint,
+            color: tint.ink,
+            fontSize: 11,
+            fontWeight: 500,
+            borderRadius: 6,
+            paddingInline: 8,
+            paddingBlock: 2,
+          }}
+        >
+          {chip}
+        </span>
+        <AutonomyBadge mode={autonomy} />
       </span>
       <div className="relative w-full">
         <article

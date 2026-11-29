@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from "react";
 
+import { STEP_CONFIDENCE } from "@/lib/experiments/workflow-canvas/autonomy";
 import { accent, accentHover, color } from "@/lib/experiments/workflow-canvas/tokens";
 import { cn } from "@/lib/utils";
 
 export type DecisionLabel = "Billing dispute" | "Integration issue";
 
 type DecisionPanelProps = {
+  askBelow: number;
   onConfirm: (label: DecisionLabel) => void;
   onEscalate: () => void;
 };
 
-export function DecisionPanel({ onConfirm, onEscalate }: DecisionPanelProps) {
+export function DecisionPanel({
+  askBelow,
+  onConfirm,
+  onEscalate,
+}: DecisionPanelProps) {
   const [choice, setChoice] = useState<DecisionLabel>("Billing dispute");
 
   useEffect(() => {
@@ -36,14 +42,20 @@ export function DecisionPanel({ onConfirm, onEscalate }: DecisionPanelProps) {
           className="text-[13px] font-medium"
           style={{ color: color.ink }}
         >
-          62% confident
+          {STEP_CONFIDENCE}% confident
         </p>
         <div
           className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full"
           style={{ background: color.border }}
         >
-          <div className="animate-confidence-fill h-full rounded-full" />
+          <div
+            className="animate-confidence-fill h-full rounded-full"
+            style={{ ["--confidence" as string]: `${STEP_CONFIDENCE}%` }}
+          />
         </div>
+        <p className="mt-1.5 text-[12px]" style={{ color: color.faint }}>
+          {STEP_CONFIDENCE}% is under the {askBelow}% line you set.
+        </p>
       </div>
 
       <p
