@@ -1,6 +1,6 @@
-import { SEED_CONDITION, TRIGGER } from "./data";
+import { SEED_CONDITION, SEED_EMAIL, TRIGGER } from "./data";
 import { initialFlowState } from "./flow-reducer";
-import { getNodeType } from "./node-types";
+import { defaultNodeAutonomy, getNodeType } from "./node-types";
 import type { TypeTintKey } from "./tokens";
 import type {
   ActionNode,
@@ -90,17 +90,18 @@ export const TEMPLATES: WorkflowTemplate[] = [
       "An AI step labels each ticket and routes it. Asks you when unsure.",
     category: "Support",
     triggerId: "new-ticket-received",
-    badges: ["new-ticket-received", "classify-intent"],
+    badges: ["new-ticket-received", "classify-intent", "send-email"],
     popularity: 100,
     createdAt: "2026-05-01",
     setupMinutes: 2,
-    preview: ["trigger", "ai", "condition"],
+    preview: ["trigger", "condition", "action", "ai"],
     steps: [
       {
         kind: "condition",
         conjunction: "and",
         rows: seedRows,
       },
+      { kind: "action", nodeTypeId: "send-email" },
     ],
   },
   {
@@ -693,14 +694,22 @@ export function materializeTemplate(template: WorkflowTemplate): Flow {
       return node;
     }
     const definition = getNodeType(step.nodeTypeId);
+    const seededEmail =
+      triage && step.nodeTypeId === SEED_EMAIL.nodeTypeId;
     const node: ActionNode = {
-      id: `${template.id}-step-${index + 1}`,
+      id: seededEmail
+        ? SEED_EMAIL.id
+        : `${template.id}-step-${index + 1}`,
       kind: "action",
       nodeTypeId: step.nodeTypeId,
       title: definition?.title ?? step.nodeTypeId,
       subtitle: definition?.subtitle ?? "",
       width: CONDITION_DEFAULT_WIDTH,
+      autonomy: defaultNodeAutonomy(step.nodeTypeId),
     };
+    if (seededEmail) {
+      node.credentialId = SEED_EMAIL.credentialId;
+    }
     return node;
   });
 

@@ -1,6 +1,6 @@
 import { rowSignature } from "./assistant";
 import { getField, getOperatorLabel, getValueLabel } from "./data";
-import { getNodeType } from "./node-types";
+import { defaultNodeAutonomy, getNodeType } from "./node-types";
 import {
   getTemplate,
   type TemplateConditionRow,
@@ -359,6 +359,7 @@ export function applyProposal(
         title: change.title,
         subtitle: change.subtitle,
         width: CONDITION_DEFAULT_WIDTH,
+        autonomy: defaultNodeAutonomy(change.nodeTypeId),
       });
       highlightedIds.push(id);
       continue;

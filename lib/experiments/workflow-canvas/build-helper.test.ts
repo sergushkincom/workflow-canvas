@@ -90,6 +90,7 @@ describe("build helper", () => {
         title: "Send email",
         subtitle: "Sends a message",
         width: CONDITION_DEFAULT_WIDTH,
+        autonomy: "ask",
       },
     ];
     const partial = proposeIntent(flow, "form-submitted");

@@ -32,8 +32,14 @@ import {
   type RunAction,
 } from "./run-machine";
 import {
+  approvedOutput,
+  planChangedText,
+  ROUTED_STEP_OUTPUT,
+} from "./action-copy";
+import {
   CONDITION_DEFAULT_WIDTH,
   isConditionNode,
+  type ActionNode,
   type ConditionNode,
   type ConditionRow,
   type Flow,
@@ -687,5 +693,123 @@ describe("run machine", () => {
       classifyStreamDurationMs(),
       AI_THINK_DELAY_MS + CLASSIFY_REASONING.length * STREAM_CHAR_MS,
     );
+  });
+
+  test("an action step runs, and one that asks can be approved, sent back, or routed", () => {
+    const email: ActionNode = {
+      id: "email",
+      kind: "action",
+      nodeTypeId: "send-email",
+      title: "Send email",
+      subtitle: "Sends a message",
+      width: CONDITION_DEFAULT_WIDTH,
+      autonomy: "alone",
+      credentialId: "gmail-work",
+    };
+    const flow: Flow = {
+      ...demoFlow(),
+      steps: [...demoFlow().steps, email],
+    };
+    let run = createRun(flow);
+    assert.deepEqual(orderedRunIds(flow), [
+      "trigger",
+      SEED_CONDITION.id,
+      "email",
+      CLASSIFY_STEP_ID,
+    ]);
+
+    run = finish(run, "trigger", "done", triggerOutput(), TRIGGER_MS);
+    run = finish(
+      run,
+      SEED_CONDITION.id,
+      "passed",
+      "Condition met",
+      CONDITION_MS,
+    );
+    run = finish(run, "email", "done", "Sent the billing note", 700);
+    assert.equal(run.outputs.email, "Sent the billing note");
+    assert.equal(run.nodeStates.email, "done");
+    assert.equal(run.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(run.phase, "running");
+
+    const asking = createRun({
+      ...flow,
+      steps: [...demoFlow().steps, { ...email, autonomy: "ask" }],
+    });
+    const reached = runReducer(
+      finish(
+        finish(asking, "trigger", "done", triggerOutput(), TRIGGER_MS),
+        SEED_CONDITION.id,
+        "passed",
+        "Condition met",
+        CONDITION_MS,
+      ),
+      { type: "markRunning", id: "email" },
+    );
+    const paused = runReducer(reached, { type: "enterAwaiting", id: "email" });
+    assert.equal(paused.phase, "awaiting-decision");
+    assert.equal(paused.nodeStates.email, "awaiting");
+    assert.equal(paused.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(paused.streamedText, "");
+
+    const blank = runReducer(paused, {
+      type: "sendBack",
+      id: "email",
+      nodeTypeId: "send-email",
+      reason: "   ",
+      elapsedMs: 20,
+    });
+    assert.equal(blank, paused);
+
+    const sent = runReducer(paused, {
+      type: "sendBack",
+      id: "email",
+      nodeTypeId: "send-email",
+      reason: " Don't email her yet ",
+      elapsedMs: 40,
+    });
+    const note = planChangedText("send-email", "Don't email her yet");
+    assert.equal(note, "Plan changed: Hold the email · you said Don't email her yet");
+    assert.equal(sent.outputs.email, note);
+    assert.equal(sent.planChange, note);
+    assert.equal(sent.phase, "running");
+    assert.equal(sent.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(sent.resultText, undefined);
+
+    const finished = runReducer(sent, {
+      type: "decideAlone",
+      elapsedMs: 10,
+      confidence: 62,
+    });
+    assert.equal(finished.phase, "done");
+    assert.equal(finished.resultText, note);
+    assert.equal(finished.decision, "automatic");
+    assert.match(finished.outputs[CLASSIFY_STEP_ID] ?? "", /decided at 62%/);
+
+    const approved = runReducer(paused, {
+      type: "approveStep",
+      id: "email",
+      nodeTypeId: "send-email",
+      elapsedMs: 15,
+    });
+    assert.equal(approved.outputs.email, approvedOutput("send-email"));
+    assert.match(approved.outputs.email ?? "", /confirmed by you$/);
+    assert.equal(approved.phase, "running");
+    assert.equal(approved.nodeStates[CLASSIFY_STEP_ID], "pending");
+
+    const routed = runReducer(paused, {
+      type: "routeToHuman",
+      id: "email",
+      elapsedMs: 12,
+    });
+    assert.equal(routed.phase, "done");
+    assert.equal(routed.decision, "escalated");
+    assert.equal(routed.outputs.email, ROUTED_STEP_OUTPUT);
+    assert.equal(
+      routed.resultText,
+      "Sent to triage queue · no automatic routing applied",
+    );
+    assert.equal(routed.nodeStates[CLASSIFY_STEP_ID], "skipped");
+    assert.equal(routed.nodeStates[SEED_CONDITION.id], "passed");
   });
 });

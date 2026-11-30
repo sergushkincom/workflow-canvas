@@ -80,6 +80,7 @@ export function configNodeId(action: FlowAction): string | null {
     case "setTrigger":
       return "trigger";
     case "setNodeCredential":
+    case "setNodeAutonomy":
       return action.id;
     default:
       // renameNode is the visible label. It does not change what the step does.
@@ -120,6 +121,7 @@ export function nodeConfigKey(flow: Flow, nodeId: string): string {
       title: node.title,
       subtitle: node.subtitle,
       credentialId: node.credentialId ?? "",
+      autonomy: node.autonomy,
     });
   }
   return JSON.stringify({
@@ -142,6 +144,15 @@ export function changedConfigNodeId(
   state: FlowState,
   action: FlowAction,
 ): string | null {
+  if (action.type === "setActionAsk") {
+    const next = flowReducer(state, action);
+    for (const step of state.flow.steps) {
+      if (nodeConfigKey(state.flow, step.id) !== nodeConfigKey(next.flow, step.id)) {
+        return step.id;
+      }
+    }
+    return null;
+  }
   const id = configNodeId(action);
   if (!id) {
     return null;

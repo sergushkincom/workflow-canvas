@@ -14,12 +14,12 @@ test("lowering the line lets the classify step decide, and the link keeps it", a
 
   const slider = page.getByRole("slider", { name: "Ask me below" });
   await expect(slider).toHaveValue("80");
-  await expect(page.getByText("Asks you", { exact: true })).toBeVisible();
+  await expect(page.getByText("Asks you", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Runs alone", { exact: true })).toHaveCount(2);
 
   await slider.fill("50");
   await expect(slider).toHaveValue("50");
-  await expect(page.getByText("Asks you", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Asks you", { exact: true })).toHaveCount(1);
   await expect(page.getByText("Runs alone", { exact: true })).toHaveCount(3);
 
   await page.getByRole("button", { name: "Copy link" }).click();
@@ -37,6 +37,9 @@ test("lowering the line lets the classify step decide, and the link keeps it", a
   await expect(page.getByText("Runs alone", { exact: true })).toHaveCount(3);
 
   await page.getByRole("button", { name: "Test run" }).click();
+  const emailDecision = page.getByRole("group", { name: "Send email decision" });
+  await expect(emailDecision).toBeVisible({ timeout: 20_000 });
+  await emailDecision.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("decided at 62%")).toBeVisible({
     timeout: 20_000,
   });
@@ -44,5 +47,5 @@ test("lowering the line lets the classify step decide, and the link keeps it", a
     page.getByRole("group", { name: "Classify intent decision" }),
   ).toHaveCount(0);
   await expect(page.getByText("Run complete")).toBeVisible();
-  await expect(page.getByText("confirmed by you")).toHaveCount(0);
+  await expect(page.getByText("confirmed by you")).toHaveCount(1);
 });

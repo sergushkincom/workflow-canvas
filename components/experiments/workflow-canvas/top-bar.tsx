@@ -1,6 +1,6 @@
 "use client";
 
-import { AutonomyControl } from "./autonomy-control";
+import { ActionAskControl, AutonomyControl } from "./autonomy-control";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -21,6 +21,7 @@ import {
   humanizeIssue,
 } from "@/lib/experiments/workflow-canvas/stale";
 import { color } from "@/lib/experiments/workflow-canvas/tokens";
+import type { AskCoverage } from "@/lib/experiments/workflow-canvas/types";
 
 type TopBarProps = {
   title: string;
@@ -39,6 +40,9 @@ type TopBarProps = {
   askBelow: number;
   askBelowDisabled?: boolean;
   onAskBelow: (value: number) => void;
+  actionAsk: AskCoverage;
+  actionAskDisabled?: boolean;
+  onActionAsk: (coverage: AskCoverage) => void;
 };
 
 export function TopBar({
@@ -57,6 +61,9 @@ export function TopBar({
   askBelow,
   askBelowDisabled = false,
   onAskBelow,
+  actionAsk,
+  actionAskDisabled = false,
+  onActionAsk,
 }: TopBarProps) {
   const stepLabel = stepCount === 1 ? "1 step" : `${stepCount} steps`;
   const summary =
@@ -111,6 +118,11 @@ export function TopBar({
           value={askBelow}
           disabled={askBelowDisabled}
           onChange={onAskBelow}
+        />
+        <ActionAskControl
+          value={actionAsk}
+          disabled={actionAskDisabled}
+          onChange={onActionAsk}
         />
         {onToggleHelper ? (
           <Button

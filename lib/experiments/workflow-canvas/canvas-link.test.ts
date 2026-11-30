@@ -78,6 +78,7 @@ describe("canvas link", () => {
       [
         ["trigger", "seed-condition"],
         ["seed-condition", "mail-1"],
+        ["mail-1", "seed-email"],
       ],
     );
   });

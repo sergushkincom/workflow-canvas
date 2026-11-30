@@ -3,12 +3,14 @@ import {
   findCredential,
   nodeAcceptsCredential,
 } from "./credentials";
-import { SEED_CONDITION, TRIGGER } from "./data";
-import { getNodeType } from "./node-types";
+import { SEED_CONDITION, SEED_EMAIL, TRIGGER } from "./data";
+import { defaultNodeAutonomy, getNodeType, nodeChoosesAutonomy } from "./node-types";
 import type {
   ActionNode,
+  AskCoverage,
   ConditionNode,
   ConditionRow,
+  Flow,
   FlowAction,
   FlowState,
 } from "./types";
@@ -23,6 +25,51 @@ import {
 
 function emptyRow(id: string): ConditionRow {
   return { id };
+}
+
+function seededEmail(): ActionNode {
+  const definition = getNodeType(SEED_EMAIL.nodeTypeId);
+  return {
+    id: SEED_EMAIL.id,
+    kind: "action",
+    nodeTypeId: SEED_EMAIL.nodeTypeId,
+    title: definition?.title ?? "Send email",
+    subtitle: definition?.subtitle ?? "Sends a message",
+    width: CONDITION_DEFAULT_WIDTH,
+    autonomy: defaultNodeAutonomy(SEED_EMAIL.nodeTypeId),
+    credentialId: SEED_EMAIL.credentialId,
+  };
+}
+
+export function askCoverage(flow: Flow): AskCoverage {
+  const chosen = flow.steps.filter(
+    (step): step is ActionNode =>
+      isActionNode(step) && nodeChoosesAutonomy(step.nodeTypeId),
+  );
+  if (chosen.length === 0) {
+    return "none";
+  }
+  const asking = chosen.filter((step) => step.autonomy === "ask").length;
+  if (asking === 0) {
+    return "none";
+  }
+  if (asking === chosen.length) {
+    return "all";
+  }
+  return "some";
+}
+
+function autonomyForCoverage(
+  nodeTypeId: string,
+  coverage: AskCoverage,
+): "ask" | "alone" {
+  if (coverage === "all") {
+    return "ask";
+  }
+  if (coverage === "none") {
+    return "alone";
+  }
+  return defaultNodeAutonomy(nodeTypeId);
 }
 
 function emptyNode(id: string, rowId: string): ConditionNode {
@@ -140,6 +187,7 @@ export const initialFlowState: FlowState = {
         width: CONDITION_DEFAULT_WIDTH,
         rows: SEED_CONDITION.rows.map((row) => ({ ...row })),
       },
+      seededEmail(),
     ],
   },
   selectedId: null,
@@ -246,6 +294,55 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         }
         return { ...node, rows: [...node.rows, ...extra] };
       });
+    case "setNodeAutonomy": {
+      let changed = false;
+      const steps = state.flow.steps.map((node) => {
+        if (
+          !isActionNode(node) ||
+          node.id !== action.id ||
+          !nodeChoosesAutonomy(node.nodeTypeId) ||
+          node.autonomy === action.autonomy
+        ) {
+          return node;
+        }
+        changed = true;
+        return { ...node, autonomy: action.autonomy };
+      });
+      if (!changed) {
+        return state;
+      }
+      return {
+        ...state,
+        flow: {
+          ...state.flow,
+          steps,
+        },
+      };
+    }
+    case "setActionAsk": {
+      let changed = false;
+      const steps = state.flow.steps.map((node) => {
+        if (!isActionNode(node) || !nodeChoosesAutonomy(node.nodeTypeId)) {
+          return node;
+        }
+        const autonomy = autonomyForCoverage(node.nodeTypeId, action.coverage);
+        if (node.autonomy === autonomy) {
+          return node;
+        }
+        changed = true;
+        return { ...node, autonomy };
+      });
+      if (!changed) {
+        return state;
+      }
+      return {
+        ...state,
+        flow: {
+          ...state.flow,
+          steps,
+        },
+      };
+    }
     case "setNodeCredential": {
       if (!findCredential(action.credentialId)) {
         return state;
@@ -319,6 +416,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         title: definition.title,
         subtitle: definition.subtitle,
         width: CONDITION_DEFAULT_WIDTH,
+        autonomy: defaultNodeAutonomy(definition.id),
       };
       const index = Math.max(
         0,

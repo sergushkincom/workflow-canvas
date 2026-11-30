@@ -28,6 +28,7 @@ import {
   type SetStateAction,
 } from "react";
 
+import { actionDoneLine } from "@/lib/experiments/workflow-canvas/action-copy";
 import { ActionNodeCard } from "./action-node";
 import {
   BuildHelperPanel,
@@ -67,10 +68,12 @@ import {
   nodeTypePaletteLabel,
 } from "@/lib/experiments/workflow-canvas/node-types";
 import {
+  askCoverage,
   flowReducer,
   initialFlowState,
 } from "@/lib/experiments/workflow-canvas/flow-reducer";
 import {
+  ACTION_MS,
   CONDITION_MS,
   TRIGGER_MS,
   evaluateConditionNode,
@@ -107,9 +110,14 @@ import {
   snapshotFromFlow,
   type ShareViewport,
 } from "@/lib/experiments/workflow-canvas/canvas-link";
-import type { Flow, FlowAction } from "@/lib/experiments/workflow-canvas/types";
+import type {
+  AskCoverage,
+  Flow,
+  FlowAction,
+} from "@/lib/experiments/workflow-canvas/types";
 import {
   incompleteStepCount,
+  isActionNode,
   isConditionNode,
   stepCount,
 } from "@/lib/experiments/workflow-canvas/types";
@@ -388,6 +396,26 @@ function useRunDriver(
     }
 
     const node = flowRef.current.steps.find((item) => item.id === activeId);
+    // Action steps run. They are not conditions, so a miss must not skip the rest.
+    if (node && isActionNode(node)) {
+      const nodeTypeId = node.nodeTypeId;
+      const asks = node.autonomy === "ask";
+      timers.setTimeout(() => {
+        if (asks) {
+          dispatchRun({ type: "enterAwaiting", id: activeId });
+          return;
+        }
+        dispatchRun({
+          type: "finishNode",
+          id: activeId,
+          state: "done",
+          output: actionDoneLine(nodeTypeId),
+          elapsedMs: ACTION_MS,
+        });
+      }, reduced ? 0 : ACTION_MS);
+      return () => timers.clearAll();
+    }
+
     const condition = node && isConditionNode(node) ? node : null;
     timers.setTimeout(() => {
       const passed = condition ? evaluateConditionNode(condition) : false;
@@ -665,6 +693,13 @@ export function WorkflowCanvas({
     setStartedAt({});
   }
 
+  function onActionAsk(next: AskCoverage) {
+    if (editingLocked || next === askCoverage(state.flow)) {
+      return;
+    }
+    commitEdit({ type: "setActionAsk", coverage: next });
+  }
+
   function onAskBelow(next: number) {
     if (editingLocked || next === askBelow) {
       return;
@@ -872,6 +907,9 @@ export function WorkflowCanvas({
           askBelow={askBelow}
           askBelowDisabled={frozen || editingLocked}
           onAskBelow={onAskBelow}
+          actionAsk={askCoverage(state.flow)}
+          actionAskDisabled={frozen || editingLocked}
+          onActionAsk={onActionAsk}
         />
         <div className="relative min-h-0 min-w-0 flex-1">
         <div
@@ -1015,6 +1053,36 @@ export function WorkflowCanvas({
                       dispatch={commitEdit}
                       readOnly={editingLocked}
                       highlighted={highlightIds.includes(node.id)}
+                      runState={run.nodeStates[node.id]}
+                      output={run.outputs[node.id]}
+                      elapsedMs={run.elapsed[node.id]}
+                      startedAt={startedAt[node.id] ?? null}
+                      runDurationMs={ACTION_MS}
+                      {...staleFooter(node.id)}
+                      onApprove={(elapsedMs) =>
+                        dispatchRun({
+                          type: "approveStep",
+                          id: node.id,
+                          nodeTypeId: node.nodeTypeId,
+                          elapsedMs,
+                        })
+                      }
+                      onSendBack={(reason, elapsedMs) =>
+                        dispatchRun({
+                          type: "sendBack",
+                          id: node.id,
+                          nodeTypeId: node.nodeTypeId,
+                          reason,
+                          elapsedMs,
+                        })
+                      }
+                      onRouteToHuman={(elapsedMs) =>
+                        dispatchRun({
+                          type: "routeToHuman",
+                          id: node.id,
+                          elapsedMs,
+                        })
+                      }
                     />
                   )}
                   {isLast && !showClassify ? (

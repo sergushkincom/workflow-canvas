@@ -1,4 +1,10 @@
+import type { Autonomy } from "./autonomy";
+import { actionStepRunnable } from "./node-types";
+
 export type Conjunction = "and" | "or";
+
+/** How many action steps that can ask are set to wait. */
+export type AskCoverage = "none" | "some" | "all";
 
 export type TriggerNode = {
   id: "trigger";
@@ -39,6 +45,11 @@ export type ActionNode = {
   name?: string;
   /** Mock account id for steps that send as a connected account. */
   credentialId?: string;
+  /**
+   * Whether this step waits for a person.
+   * Steps that send or change default to asking. Read-only steps default to running alone.
+   */
+  autonomy: Autonomy;
 };
 
 export type StepNode = ConditionNode | ActionNode;
@@ -75,6 +86,8 @@ export type FlowAction =
   | { type: "resizeNode"; id: string; width: number }
   | { type: "renameNode"; id: string; name: string }
   | { type: "setNodeCredential"; id: string; credentialId: string }
+  | { type: "setNodeAutonomy"; id: string; autonomy: Autonomy }
+  | { type: "setActionAsk"; coverage: AskCoverage }
   | { type: "insertNode"; id: string; nodeTypeId: string; index: number }
   | { type: "showTriggerHint" }
   | { type: "clearTriggerHint" }
@@ -150,7 +163,7 @@ export function isRowComplete(row: ConditionRow): boolean {
 
 export function isNodeIncomplete(node: StepNode): boolean {
   if (isActionNode(node)) {
-    return true;
+    return !actionStepRunnable(node.nodeTypeId, node.credentialId);
   }
   return node.rows.some((row) => !isRowComplete(row));
 }

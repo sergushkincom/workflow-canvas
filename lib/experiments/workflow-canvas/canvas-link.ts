@@ -7,10 +7,14 @@ const lz = lzString as unknown as {
   decompressFromEncodedURIComponent(input: string): string | null;
 };
 
-import { DEFAULT_ASK_BELOW, readAskBelow } from "./autonomy";
+import { DEFAULT_ASK_BELOW, readAskBelow, type Autonomy } from "./autonomy";
 import { findCredential, nodeAcceptsCredential } from "./credentials";
 import { OPERATORS, SOURCES, getField } from "./data";
-import { getNodeType, nodeTypeIsTrigger } from "./node-types";
+import {
+  defaultNodeAutonomy,
+  getNodeType,
+  nodeTypeIsTrigger,
+} from "./node-types";
 import { BLANK_WORKFLOW_NAME } from "./templates";
 import type {
   ActionNode,
@@ -94,6 +98,7 @@ type ShareAction = {
   width: number;
   name?: string;
   credentialId?: string;
+  autonomy: Autonomy;
 };
 
 export type ShareNode = ShareTrigger | ShareCondition | ShareAction;
@@ -322,12 +327,23 @@ function readNode(value: unknown, seen: Set<string>): ShareNode | null {
     if (!definition || definition.group === "Triggers") {
       return null;
     }
+    if (
+      value.autonomy !== undefined &&
+      value.autonomy !== "ask" &&
+      value.autonomy !== "alone"
+    ) {
+      return null;
+    }
     seen.add(id);
     const node: ShareAction = {
       type: "action",
       id,
       nodeTypeId: definition.id,
       width,
+      autonomy:
+        value.autonomy === "ask" || value.autonomy === "alone"
+          ? value.autonomy
+          : defaultNodeAutonomy(definition.id),
     };
     if (name) {
       node.name = name;
@@ -502,6 +518,7 @@ export function snapshotFromFlow(
       id: step.id,
       nodeTypeId: step.nodeTypeId,
       width: step.width,
+      autonomy: step.autonomy,
     };
     if (step.name) {
       node.name = step.name;
@@ -580,6 +597,7 @@ export function flowFromSnapshot(snapshot: CanvasSnapshot): Flow {
       title: definition?.title ?? node.nodeTypeId,
       subtitle: definition?.subtitle ?? "",
       width: node.width,
+      autonomy: node.autonomy,
     };
     if (node.name) {
       action.name = node.name;
