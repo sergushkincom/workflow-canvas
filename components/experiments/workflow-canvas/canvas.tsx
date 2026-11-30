@@ -952,6 +952,7 @@ export function WorkflowCanvas({
                     insertIndex={index}
                     insertion={overDropId === `insert-${index}`}
                     flow={edgeFlowForTarget(run.nodeStates[node.id])}
+                    draw={enteringId === node.id}
                   />
                   {isConditionNode(node) ? (
                   <DndContext

@@ -1,7 +1,7 @@
 "use client";
 
 import { useDroppable } from "@dnd-kit/core";
-import { useId } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 
 import { AddStepMenu } from "./add-step-menu";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,9 @@ import {
   color,
   NODE_WIDTH,
 } from "@/lib/experiments/workflow-canvas/tokens";
+
+/** Fixed span between steps. The draw-on stroke uses this as its length. */
+const CONNECTOR_HEIGHT = 48;
 
 type ConnectorProps = {
   showAdd?: boolean;
@@ -24,7 +27,19 @@ type ConnectorProps = {
    * stroke colour. `flowing` draws accent dashes toward the step below.
    */
   flow?: EdgeFlow;
+  /**
+   * Stroke this edge in from the step above. Set for the connector that
+   * leads into a step that was just added.
+   */
+  draw?: boolean;
 };
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 export function Connector({
   showAdd = false,
@@ -34,6 +49,7 @@ export function Connector({
   insertIndex,
   insertion = false,
   flow = "rest",
+  draw = false,
 }: ConnectorProps) {
   const fallbackId = useId();
   const { setNodeRef } = useDroppable({
@@ -46,19 +62,9 @@ export function Connector({
     <div
       ref={setNodeRef}
       className="group/connector relative flex w-full items-center justify-center"
-      style={{ height: 48, marginBlock: 20 }}
+      style={{ height: CONNECTOR_HEIGHT, marginBlock: 20 }}
     >
-      <span
-        aria-hidden
-        data-edge-flow={flow}
-        className={cn(
-          "absolute top-0 left-1/2 h-full -translate-x-1/2",
-          flow === "flowing" ? "edge-flow w-0.5" : "w-[1.25px]",
-        )}
-        style={
-          flow === "flowing" ? undefined : { background: color.dashed }
-        }
-      />
+      <ConnectorLine flow={flow} draw={draw} />
       {insertion ? (
         <span
           aria-hidden
@@ -85,8 +91,67 @@ export function Connector({
           )}
         >
           <AddStepMenu onAddCondition={onAddCondition} />
-        </div>
-      ) : null}
+      </div>
+    ) : null}
     </div>
+  );
+}
+
+function ConnectorLine({ flow, draw }: { flow: EdgeFlow; draw: boolean }) {
+  const [reduced] = useState(prefersReducedMotion);
+  const [running, setRunning] = useState(false);
+  const animate = draw && !reduced && flow !== "flowing";
+
+  // Paint the line fully hidden, then start the dashoffset keyframes on
+  // the next frame so the stroke actually travels instead of appearing whole.
+  useEffect(() => {
+    if (!animate) {
+      return;
+    }
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setRunning(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [animate]);
+
+  if (flow === "flowing") {
+    return (
+      <span
+        aria-hidden
+        data-edge-flow={flow}
+        className="edge-flow absolute top-0 left-1/2 h-full w-0.5 -translate-x-1/2"
+      />
+    );
+  }
+
+  const lineStyle = {
+    "--edge-length": `${CONNECTOR_HEIGHT}px`,
+  } as CSSProperties;
+
+  return (
+    <svg
+      aria-hidden
+      data-edge-flow={flow}
+      data-edge-draw={animate ? (running ? "run" : "hold") : undefined}
+      width={2}
+      height={CONNECTOR_HEIGHT}
+      viewBox={`0 0 2 ${CONNECTOR_HEIGHT}`}
+      className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+    >
+      <line
+        x1="1"
+        y1="0"
+        x2="1"
+        y2={CONNECTOR_HEIGHT}
+        stroke={color.dashed}
+        strokeWidth="1.25"
+        className={animate ? (running ? "edge-draw" : "edge-draw-hold") : undefined}
+        style={lineStyle}
+      />
+    </svg>
   );
 }
