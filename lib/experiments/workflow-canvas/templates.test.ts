@@ -62,13 +62,18 @@ describe("workflow templates", () => {
   test("triage opens the seeded demo flow and can run", () => {
     const triage = TEMPLATES[0];
     assert.equal(triage?.id, "triage-support-tickets");
-    assert.deepEqual(templatePreview(triage!), ["trigger", "ai", "condition"]);
+    assert.deepEqual(templatePreview(triage!), [
+      "trigger",
+      "condition",
+      "action",
+      "ai",
+    ]);
 
     const flow = materializeTemplate(triage!);
     assert.deepEqual(flow, structuredClone(initialFlowState.flow));
     assert.equal(incompleteStepCount(flow), 0);
-    assert.equal(templateStepCount(triage!), 2);
-    assert.equal(templateMeta(triage!), "2 steps · 2 min setup");
+    assert.equal(templateStepCount(triage!), 3);
+    assert.equal(templateMeta(triage!), "3 steps · 2 min setup");
   });
 
   test("other templates become editable steps, including action nodes", () => {
@@ -93,7 +98,15 @@ describe("workflow templates", () => {
     const draftFlow = materializeTemplate(draft);
     assert.equal(draftFlow.steps.length, 2);
     assert.ok(draftFlow.steps.every(isActionNode));
-    assert.equal(draftFlow.steps.filter(isNodeIncomplete).length, 2);
+    assert.equal(draftFlow.steps.filter(isNodeIncomplete).length, 0);
+    assert.equal(
+      isActionNode(draftFlow.steps[0]) && draftFlow.steps[0].autonomy,
+      "ask",
+    );
+    assert.equal(
+      isActionNode(draftFlow.steps[1]) && draftFlow.steps[1].autonomy,
+      "alone",
+    );
     assert.deepEqual(templatePreview(draft), ["trigger", "ai", "ai"]);
 
     const blank = blankFlow();

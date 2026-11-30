@@ -41,6 +41,7 @@ type NodeShellProps = {
   runDurationMs?: number;
   highlighted?: boolean;
   autonomy: Autonomy;
+  onAutonomyToggle?: () => void;
 };
 
 export function NodeShell({
@@ -59,6 +60,7 @@ export function NodeShell({
   runDurationMs,
   highlighted = false,
   autonomy,
+  onAutonomyToggle,
 }: NodeShellProps) {
   const tint = typeTint[tintKey];
 
@@ -93,13 +95,13 @@ export function NodeShell({
         >
           {chip}
         </span>
-        <AutonomyBadge mode={autonomy} />
+        <AutonomyBadge mode={autonomy} onToggle={onAutonomyToggle} />
       </span>
       <div className="relative w-full">
         <article
           role="option"
           aria-selected={selected}
-          aria-disabled={readOnly || dimmed}
+          aria-disabled={dimmed || undefined}
           aria-keyshortcuts={onStartRename ? "F2" : undefined}
           tabIndex={readOnly || dimmed ? -1 : 0}
           onClick={(event) => {

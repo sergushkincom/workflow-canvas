@@ -30,6 +30,7 @@ function emailStep(
     title: nodeTypeId === "send-email" ? "Send email" : "Assign to queue",
     subtitle: "Sends a message",
     width: 440,
+    autonomy: "ask",
     credentialId,
   };
 }
@@ -131,7 +132,7 @@ describe("mock credentials", () => {
     const step = chosen.flow.steps.find((node) => node.id === "email");
     assert.ok(step && "kind" in step);
     assert.equal(step.credentialId, "gmail-personal");
-    assert.equal(isNodeIncomplete(step), true);
+    assert.equal(isNodeIncomplete(step), false);
 
     const usages = credentialUsages("gmail-personal", [
       { name: "Untitled workflow", flow: chosen.flow },

@@ -108,6 +108,15 @@ the canvas. The default is 80%, so this ticket still waits.
 I still don't know whether a team sets that number once and never looks again. The
 badges are there so the choice stays on the flow.
 
+Steps that send or change something — send email, update a field, assign a queue,
+draft a reply — ask before they act. Lookups and a summary run on their own. The
+top bar can set none, some, or all of those. In a test run, approving one is still
+recorded as confirmed by you. Sending it back with a reason shows
+`Plan changed: … · you said …`. Route to a human still ends the run. The sample
+flow includes a send email step, so the pause is there without adding one.
+
+[DENYS: the paragraph above is the place to put this in your own words.]
+
 ## The assistant — honest at build time too
 
 The AI step is honest at run time. The same question applies earlier: when an
@@ -155,9 +164,11 @@ product.
 
 Two decisions carried over from the rest of the canvas:
 
-- **A new node arrives unconfigured, and that is not an error.** It says *Not configured
-  yet*, counts toward the incomplete total in the top bar, and blocks the run — with no
-  red borders. Same rule as a half-built condition.
+- **A new node arrives unconfigured, and that is not an error.** A step with no
+  scripted result still says *Not configured yet*, counts toward the incomplete total
+  in the top bar, and blocks the run — with no red borders. Same rule as a half-built
+  condition. Send email blocks until an account is chosen. The steps that send, change,
+  or only read have a scripted result in this demo, so a finished one can run.
 - **A refusal is a sentence, not silence.** Drag a second trigger onto a flow that
   already has one and it says so, instead of quietly rejecting the drop.
 

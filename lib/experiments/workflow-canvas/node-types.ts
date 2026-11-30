@@ -1,3 +1,4 @@
+import type { Autonomy } from "./autonomy";
 import type { TypeTintKey } from "./tokens";
 
 export const PALETTE_ICON_NAMES = [
@@ -51,6 +52,11 @@ export type NodeTypeDef = {
   paletteLabel?: string;
   /** Extra search words. Not shown on the canvas node. */
   aliases: readonly string[];
+  /**
+   * Default for a step that can wait for a person.
+   * Absent means the step has no choice and always runs alone.
+   */
+  autonomy?: Autonomy;
 };
 
 export type NodeGroup = (typeof NODE_GROUPS)[number] & {
@@ -142,6 +148,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "AlignLeft",
     tint: "aiStep",
     aliases: ["summarize", "summary", "tldr", "tl;dr", "ai"],
+    autonomy: "alone",
   },
   {
     id: "draft-reply",
@@ -151,6 +158,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "MessageSquare",
     tint: "aiStep",
     aliases: ["response", "compose", "answer", "ai"],
+    autonomy: "ask",
   },
   {
     id: "assign-to-queue",
@@ -160,6 +168,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "Users",
     tint: "neutral",
     aliases: ["assign", "team", "owner", "handoff", "escalate"],
+    autonomy: "ask",
   },
   {
     id: "send-email",
@@ -169,6 +178,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "Mail",
     tint: "neutral",
     aliases: ["email", "mail", "notify", "notification", "smtp"],
+    autonomy: "ask",
   },
   {
     id: "update-ticket-field",
@@ -178,6 +188,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "PenLine",
     tint: "neutral",
     aliases: ["set", "edit", "write", "patch", "change"],
+    autonomy: "ask",
   },
   {
     id: "look-up-customer",
@@ -187,6 +198,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "Search",
     tint: "neutral",
     aliases: ["lookup", "crm", "account", "contact"],
+    autonomy: "alone",
   },
   {
     id: "fetch-order-history",
@@ -196,8 +208,35 @@ export const NODE_TYPES: NodeTypeDef[] = [
     icon: "History",
     tint: "neutral",
     aliases: ["orders", "purchase", "commerce"],
+    autonomy: "alone",
   },
 ];
+
+export function nodeChoosesAutonomy(nodeTypeId: string): boolean {
+  return getNodeType(nodeTypeId)?.autonomy !== undefined;
+}
+
+/** Steps with no choice run alone. */
+export function defaultNodeAutonomy(nodeTypeId: string): Autonomy {
+  return getNodeType(nodeTypeId)?.autonomy ?? "alone";
+}
+
+/**
+ * A step with a scripted test-run result.
+ * Send email still needs an account before it can run.
+ */
+export function actionStepRunnable(
+  nodeTypeId: string,
+  credentialId: string | undefined,
+): boolean {
+  if (!nodeChoosesAutonomy(nodeTypeId)) {
+    return false;
+  }
+  if (nodeTypeId === "send-email") {
+    return Boolean(credentialId);
+  }
+  return true;
+}
 
 const GROUP_CHIP: Record<NodeGroupLabel, string> = {
   Triggers: "Trigger",

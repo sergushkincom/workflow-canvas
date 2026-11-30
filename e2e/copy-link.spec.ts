@@ -42,7 +42,7 @@ test("copy link restores the canvas and its scroll position", async ({
     page.getByRole("heading", { name: "Support triage" }),
   ).toBeVisible();
   await expect(page.getByText("Lifetime value", { exact: true })).toBeVisible();
-  await expect(page.getByText("2 steps", { exact: true })).toBeVisible();
+  await expect(page.getByText("3 steps", { exact: true })).toBeVisible();
   await expect
     .poll(() => scroller.evaluate((element) => element.scrollTop))
     .toBe(before);

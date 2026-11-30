@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { findCredential } from "./credentials";
-import { SEED_CONDITION, TRIGGER } from "./data";
-import { flowReducer, initialFlowState } from "./flow-reducer";
+import { SEED_CONDITION, SEED_EMAIL, TRIGGER } from "./data";
+import { askCoverage, flowReducer, initialFlowState } from "./flow-reducer";
 import { getNodeType } from "./node-types";
 import {
   CONDITION_DEFAULT_NAME,
@@ -68,8 +68,13 @@ describe("flowReducer", () => {
     });
     assert.deepEqual(
       state.flow.steps.map((node) => node.id),
-      [SEED_CONDITION.id],
+      [SEED_CONDITION.id, SEED_EMAIL.id],
     );
+    assert.equal(action(state, SEED_EMAIL.id).nodeTypeId, "send-email");
+    assert.equal(action(state, SEED_EMAIL.id).autonomy, "ask");
+    assert.equal(action(state, SEED_EMAIL.id).credentialId, SEED_EMAIL.credentialId);
+    assert.equal(isNodeIncomplete(action(state, SEED_EMAIL.id)), false);
+    assert.equal(askCoverage(state.flow), "all");
 
     const seed = condition(state, SEED_CONDITION.id);
     assert.equal(seed.conjunction, "and");
@@ -107,7 +112,7 @@ describe("flowReducer", () => {
     assert.equal(next.selectedId, "cond-2");
     assert.deepEqual(
       next.flow.steps.map((node) => node.id),
-      [SEED_CONDITION.id, "cond-2"],
+      [SEED_CONDITION.id, SEED_EMAIL.id, "cond-2"],
     );
     assert.equal(next.flow.steps[0], state.flow.steps[0]);
     assert.deepEqual(condition(next, "cond-2"), {
@@ -130,7 +135,7 @@ describe("flowReducer", () => {
     });
     assert.deepEqual(
       keptSelection.flow.steps.map((node) => node.id),
-      ["cond-2"],
+      [SEED_EMAIL.id, "cond-2"],
     );
     assert.equal(keptSelection.selectedId, "cond-2");
     assert.deepEqual(keptSelection.flow.trigger, added.flow.trigger);
@@ -139,9 +144,19 @@ describe("flowReducer", () => {
       type: "deleteNode",
       id: "cond-2",
     });
-    assert.deepEqual(cleared.flow.steps, []);
+    assert.deepEqual(
+      cleared.flow.steps.map((node) => node.id),
+      [SEED_EMAIL.id],
+    );
     assert.equal(cleared.selectedId, null);
     assert.equal(cleared.flow.trigger.id, "trigger");
+
+    const empty = flowReducer(cleared, {
+      type: "deleteNode",
+      id: SEED_EMAIL.id,
+    });
+    assert.deepEqual(empty.flow.steps, []);
+    assert.equal(empty.selectedId, null);
   });
 
   test("deleteNode refuses to remove the trigger and shows the hint instead", () => {
@@ -156,7 +171,7 @@ describe("flowReducer", () => {
     assert.equal(next.flow, state.flow);
     assert.deepEqual(
       next.flow.steps.map((node) => node.id),
-      [SEED_CONDITION.id],
+      [SEED_CONDITION.id, SEED_EMAIL.id],
     );
   });
 
@@ -647,7 +662,7 @@ describe("flowReducer", () => {
     assert.equal(front.selectedId, "assign");
     assert.deepEqual(
       front.flow.steps.map((node) => node.id),
-      ["assign", SEED_CONDITION.id],
+      ["assign", SEED_CONDITION.id, SEED_EMAIL.id],
     );
     assert.deepEqual(action(front, "assign"), {
       id: "assign",
@@ -656,6 +671,7 @@ describe("flowReducer", () => {
       title: definition.title,
       subtitle: definition.subtitle,
       width: CONDITION_DEFAULT_WIDTH,
+      autonomy: "ask",
     });
 
     const middle = flowReducer(front, {
@@ -666,7 +682,7 @@ describe("flowReducer", () => {
     });
     assert.deepEqual(
       middle.flow.steps.map((node) => node.id),
-      ["assign", "wait", SEED_CONDITION.id],
+      ["assign", "wait", SEED_CONDITION.id, SEED_EMAIL.id],
     );
 
     const end = flowReducer(middle, {
@@ -677,7 +693,7 @@ describe("flowReducer", () => {
     });
     assert.deepEqual(
       end.flow.steps.map((node) => node.id),
-      ["assign", "wait", SEED_CONDITION.id, "email"],
+      ["assign", "wait", SEED_CONDITION.id, SEED_EMAIL.id, "email"],
     );
   });
 
@@ -943,7 +959,8 @@ describe("flowReducer", () => {
     assert.equal(action(chosen, "email").credentialId, "gmail-work");
     assert.ok(findCredential(action(chosen, "email").credentialId));
     assert.equal(action(inserted, "email").credentialId, undefined);
-    assert.equal(isNodeIncomplete(action(chosen, "email")), true);
+    assert.equal(isNodeIncomplete(action(inserted, "email")), true);
+    assert.equal(isNodeIncomplete(action(chosen, "email")), false);
 
     const same = flowReducer(chosen, {
       type: "setNodeCredential",
@@ -1021,5 +1038,91 @@ describe("flowReducer", () => {
     });
     assert.equal(action(renamedAgain, "email").name, "Work mail");
     assert.equal(action(renamedAgain, "email").credentialId, "gmail-work");
+  });
+
+  test("action steps take their default, and the bulk control sets none, some, or all", () => {
+    const email = flowReducer(fresh(), {
+      type: "insertNode",
+      id: "extra-email",
+      nodeTypeId: "send-email",
+      index: 9,
+    });
+    assert.equal(action(email, "extra-email").autonomy, "ask");
+    assert.equal(action(email, SEED_EMAIL.id).autonomy, "ask");
+
+    const withLookup = flowReducer(email, {
+      type: "insertNode",
+      id: "lookup",
+      nodeTypeId: "look-up-customer",
+      index: 9,
+    });
+    assert.equal(action(withLookup, "lookup").autonomy, "alone");
+    assert.equal(isNodeIncomplete(action(withLookup, "lookup")), false);
+    assert.equal(askCoverage(withLookup.flow), "some");
+
+    const wait = flowReducer(withLookup, {
+      type: "insertNode",
+      id: "pause",
+      nodeTypeId: "wait",
+      index: 0,
+    });
+    assert.equal(action(wait, "pause").autonomy, "alone");
+    assert.equal(isNodeIncomplete(action(wait, "pause")), true);
+    assert.equal(askCoverage(wait.flow), "some");
+
+    const none = flowReducer(wait, { type: "setActionAsk", coverage: "none" });
+    assert.equal(action(none, "extra-email").autonomy, "alone");
+    assert.equal(action(none, SEED_EMAIL.id).autonomy, "alone");
+    assert.equal(action(none, "lookup").autonomy, "alone");
+    assert.equal(action(none, "pause").autonomy, "alone");
+    assert.equal(askCoverage(none.flow), "none");
+    assert.equal(
+      flowReducer(none, { type: "setActionAsk", coverage: "none" }),
+      none,
+    );
+
+    const all = flowReducer(none, { type: "setActionAsk", coverage: "all" });
+    assert.equal(action(all, "lookup").autonomy, "ask");
+    assert.equal(action(all, "extra-email").autonomy, "ask");
+    assert.equal(action(all, "pause").autonomy, "alone");
+    assert.equal(askCoverage(all.flow), "all");
+
+    const some = flowReducer(all, { type: "setActionAsk", coverage: "some" });
+    assert.equal(action(some, "extra-email").autonomy, "ask");
+    assert.equal(action(some, "lookup").autonomy, "alone");
+    assert.equal(action(some, "pause").autonomy, "alone");
+    assert.equal(askCoverage(some.flow), "some");
+
+    const flipped = flowReducer(some, {
+      type: "setNodeAutonomy",
+      id: "lookup",
+      autonomy: "ask",
+    });
+    assert.equal(action(flipped, "lookup").autonomy, "ask");
+    assert.equal(askCoverage(flipped.flow), "all");
+    assert.equal(
+      flowReducer(flipped, {
+        type: "setNodeAutonomy",
+        id: "lookup",
+        autonomy: "ask",
+      }),
+      flipped,
+    );
+    assert.equal(
+      flowReducer(flipped, {
+        type: "setNodeAutonomy",
+        id: "pause",
+        autonomy: "ask",
+      }),
+      flipped,
+    );
+    assert.equal(
+      flowReducer(flipped, {
+        type: "setNodeAutonomy",
+        id: SEED_CONDITION.id,
+        autonomy: "alone",
+      }),
+      flipped,
+    );
   });
 });

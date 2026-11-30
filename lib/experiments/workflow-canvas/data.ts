@@ -53,6 +53,13 @@ export const CLASSIFY_REASONING =
 
 export const CLASSIFY_STEP_ID = "classify-intent";
 
+/** Seeded send step so a test run reaches a step that asks you. */
+export const SEED_EMAIL = {
+  id: "seed-email",
+  nodeTypeId: "send-email",
+  credentialId: "gmail-work",
+} as const;
+
 /** Seeded demo condition — two complete rows so Test run is available immediately. */
 export const SEED_CONDITION = {
   id: "seed-condition",

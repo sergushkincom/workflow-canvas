@@ -20,12 +20,12 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
     page.getByRole("heading", { name: "Support triage" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Test run" })).toBeEnabled();
-  await expect(page.getByText("2 steps", { exact: true })).toBeVisible();
+  await expect(page.getByText("3 steps", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Add step" }).click();
   await page.getByRole("button", { name: "Condition (If / Else)" }).click();
 
-  await expect(page.getByText("3 steps · 1 incomplete")).toBeVisible();
+  await expect(page.getByText("4 steps · 1 incomplete")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test run" })).toBeDisabled();
 
   await pickOption(
@@ -51,10 +51,14 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
     "Email",
   );
 
-  await expect(page.getByText("3 steps", { exact: true })).toBeVisible();
+  await expect(page.getByText("4 steps", { exact: true })).toBeVisible();
   const testRun = page.getByRole("button", { name: "Test run" });
   await expect(testRun).toBeEnabled();
   await testRun.click();
+
+  const emailDecision = page.getByRole("group", { name: "Send email decision" });
+  await expect(emailDecision).toBeVisible({ timeout: 20_000 });
+  await emailDecision.getByRole("button", { name: "Approve" }).click();
 
   const decision = page.getByRole("group", {
     name: "Classify intent decision",
@@ -108,8 +112,8 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
   await expect(escalate).not.toHaveAttribute("disabled");
   await expect(page.getByLabel("Awaiting decision")).toBeVisible();
   await expect(page.getByText("Run complete")).toHaveCount(0);
-  await expect(
-    page.getByText(/confirmed by you|Classified as|Escalated without/),
-  ).toHaveCount(0);
+  await expect(page.getByText("confirmed by you")).toHaveCount(1);
+  await expect(page.getByText("Classified as")).toHaveCount(0);
+  await expect(page.getByText("Escalated without")).toHaveCount(0);
   await expect(page.getByText("Routed to Billing")).toHaveCount(0);
 });

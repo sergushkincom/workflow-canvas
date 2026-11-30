@@ -7,3 +7,11 @@ A support-triage workflow builder. The canvas is at `/experiments/workflow-canva
 Copy link writes the current canvas into the URL hash: the nodes, the edges between them, and the viewport (how far the canvas is scrolled). The payload is JSON, compressed with lz-string.
 
 Opening that URL restores the canvas. A hash that is invalid, or a link longer than 8,000 characters, is ignored and the editor starts fresh. Copying shows a short toast, including when the link could not be copied or opened.
+
+## Action steps
+
+Send email, Update ticket field, Assign to queue, and Draft reply ask you before they act. Look up customer, Fetch order history, and Summarise thread run on their own. Each of those steps can be switched, and the top bar sets none, some, or all of them. The classify confidence slider is separate.
+
+In a test run, a step that asks you pauses. Approve records the result as confirmed by you. Send it back with a reason and the result reads `Plan changed: … · you said …`. Route to a human still ends the run. The seeded demo includes a Send email step so that pause is part of the sample ticket.
+
+[DENYS: this section is the short description. Rewrite it if you want it in your own words.]

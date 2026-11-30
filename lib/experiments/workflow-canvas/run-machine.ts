@@ -1,10 +1,16 @@
 import {
+  approvedOutput,
+  planChangedText,
+  ROUTED_STEP_OUTPUT,
+} from "./action-copy";
+import {
   CLASSIFY_REASONING,
   CLASSIFY_STEP_ID,
   SAMPLE_TICKET,
   SAMPLE_TICKET_VALUES,
 } from "./data";
 import {
+  ACTION_MS,
   AI_THINK_DELAY_MS,
   CONDITION_MS,
   STREAM_CHAR_MS,
@@ -39,6 +45,11 @@ export type Run = {
   decision?: "confirmed" | "escalated" | "automatic";
   totalMs?: number;
   resultText?: string;
+  /**
+   * Set when a person sends a step back. The result card keeps this
+   * instead of the usual routing line.
+   */
+  planChange?: string;
   classifyLabel?: "Billing dispute" | "Integration issue";
 };
 
@@ -56,6 +67,15 @@ export type RunAction =
     }
   | { type: "appendStream"; fullText: string }
   | { type: "enterAwaiting"; id: string }
+  | { type: "approveStep"; id: string; nodeTypeId: string; elapsedMs: number }
+  | {
+      type: "sendBack";
+      id: string;
+      nodeTypeId: string;
+      reason: string;
+      elapsedMs: number;
+    }
+  | { type: "routeToHuman"; id: string; elapsedMs: number }
   | { type: "decideAlone"; elapsedMs: number; confidence: number }
   | {
       type: "confirm";
@@ -140,6 +160,27 @@ function sumElapsed(elapsed: Record<string, number>): number {
   return Object.values(elapsed).reduce((sum, value) => sum + value, 0);
 }
 
+const ROUTED_RESULT = "Sent to triage queue · no automatic routing applied";
+const AUTOMATIC_RESULT = "Routed to Billing · assigned to the on-call agent";
+
+function hasPending(nodeStates: Record<string, NodeRunState>): boolean {
+  return Object.values(nodeStates).some((value) => value === "pending");
+}
+
+function finishStep(
+  state: Run,
+  id: string,
+  elapsedMs: number,
+): {
+  nodeStates: Record<string, NodeRunState>;
+  elapsed: Record<string, number>;
+  pending: boolean;
+} {
+  const nodeStates = { ...state.nodeStates, [id]: "done" as const };
+  const elapsed = { ...state.elapsed, [id]: elapsedMs };
+  return { nodeStates, elapsed, pending: hasPending(nodeStates) };
+}
+
 export function runReducer(state: Run, action: RunAction): Run {
   switch (action.type) {
     case "start":
@@ -190,7 +231,71 @@ export function runReducer(state: Run, action: RunAction): Run {
         ...state,
         phase: "awaiting-decision",
         nodeStates: { ...state.nodeStates, [action.id]: "awaiting" },
-        streamedText: CLASSIFY_REASONING,
+        streamedText:
+          action.id === CLASSIFY_STEP_ID
+            ? CLASSIFY_REASONING
+            : state.streamedText,
+      };
+    }
+    case "approveStep": {
+      const output = approvedOutput(action.nodeTypeId);
+      const { nodeStates, elapsed, pending } = finishStep(
+        state,
+        action.id,
+        action.elapsedMs,
+      );
+      return {
+        ...state,
+        phase: pending ? "running" : "done",
+        nodeStates,
+        outputs: { ...state.outputs, [action.id]: output },
+        elapsed,
+        totalMs: sumElapsed(elapsed),
+        resultText: pending ? state.resultText : (state.planChange ?? output),
+      };
+    }
+    case "sendBack": {
+      const reason = action.reason.trim().slice(0, 240);
+      if (!reason) {
+        return state;
+      }
+      const note = planChangedText(action.nodeTypeId, reason);
+      const { nodeStates, elapsed, pending } = finishStep(
+        state,
+        action.id,
+        action.elapsedMs,
+      );
+      return {
+        ...state,
+        phase: pending ? "running" : "done",
+        nodeStates,
+        outputs: { ...state.outputs, [action.id]: note },
+        elapsed,
+        totalMs: sumElapsed(elapsed),
+        planChange: note,
+        resultText: pending ? state.resultText : note,
+      };
+    }
+    case "routeToHuman": {
+      const nodeStates = { ...state.nodeStates };
+      for (const id of Object.keys(nodeStates)) {
+        const value = nodeStates[id];
+        if (id === action.id) {
+          nodeStates[id] = "done";
+        } else if (value === "pending" || value === "running") {
+          nodeStates[id] = "skipped";
+        }
+      }
+      const elapsed = { ...state.elapsed, [action.id]: action.elapsedMs };
+      return {
+        ...state,
+        phase: "done",
+        decision: "escalated",
+        nodeStates,
+        outputs: { ...state.outputs, [action.id]: ROUTED_STEP_OUTPUT },
+        elapsed,
+        totalMs: sumElapsed(elapsed),
+        resultText: ROUTED_RESULT,
       };
     }
     case "decideAlone": {
@@ -213,7 +318,7 @@ export function runReducer(state: Run, action: RunAction): Run {
         elapsed,
         totalMs,
         streamedText: CLASSIFY_REASONING,
-        resultText: "Routed to Billing · assigned to the on-call agent",
+        resultText: state.planChange ?? AUTOMATIC_RESULT,
       };
     }
     case "confirm": {
@@ -234,7 +339,7 @@ export function runReducer(state: Run, action: RunAction): Run {
         },
         elapsed,
         totalMs,
-        resultText: "Routed to Billing · assigned to the on-call agent",
+        resultText: state.planChange ?? AUTOMATIC_RESULT,
       };
     }
     case "markConfigStale": {
@@ -266,7 +371,7 @@ export function runReducer(state: Run, action: RunAction): Run {
         },
         elapsed,
         totalMs,
-        resultText: "Sent to triage queue · no automatic routing applied",
+        resultText: ROUTED_RESULT,
       };
     }
     default:
@@ -325,4 +430,10 @@ export function triggerOutput(): string {
   return `Ticket #${SAMPLE_TICKET.id} received`;
 }
 
-export { TRIGGER_MS, CONDITION_MS, CLASSIFY_STEP_ID, CLASSIFY_REASONING };
+export {
+  ACTION_MS,
+  TRIGGER_MS,
+  CONDITION_MS,
+  CLASSIFY_STEP_ID,
+  CLASSIFY_REASONING,
+};
