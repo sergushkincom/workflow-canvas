@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionAskControl, AutonomyControl } from "./autonomy-control";
+import { PlanChangeLink } from "./plan-change-link";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -43,6 +44,9 @@ type TopBarProps = {
   actionAsk: AskCoverage;
   actionAskDisabled?: boolean;
   onActionAsk: (coverage: AskCoverage) => void;
+  /** Revised-plan review. Hides editing and run controls. */
+  planChange?: boolean;
+  showPlanChangeLink?: boolean;
 };
 
 export function TopBar({
@@ -64,6 +68,8 @@ export function TopBar({
   actionAsk,
   actionAskDisabled = false,
   onActionAsk,
+  planChange = false,
+  showPlanChangeLink = false,
 }: TopBarProps) {
   const stepLabel = stepCount === 1 ? "1 step" : `${stepCount} steps`;
   const summary =
@@ -110,104 +116,111 @@ export function TopBar({
           className="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[11px] font-medium"
           style={{ background: color.field, color: color.muted }}
         >
-          Draft
+          {planChange ? "Revised" : "Draft"}
         </span>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <AutonomyControl
-          value={askBelow}
-          disabled={askBelowDisabled}
-          onChange={onAskBelow}
-        />
-        <ActionAskControl
-          value={actionAsk}
-          disabled={actionAskDisabled}
-          onChange={onActionAsk}
-        />
-        {onToggleHelper ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-            style={{ background: color.field, color: color.ink }}
-            aria-expanded={helperOpen}
-            aria-controls="build-helper"
-            aria-describedby="build-helper-desc"
-            title={BUILD_HELPER_DESCRIPTION}
-            onClick={onToggleHelper}
-          >
-            {BUILD_HELPER_LABEL}
-          </Button>
-        ) : null}
-        <span id="build-helper-desc" className="sr-only">
-          {BUILD_HELPER_DESCRIPTION}
-        </span>
-        {onOpenTemplates ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-            style={{ background: color.field, color: color.ink }}
-            aria-haspopup="dialog"
-            onClick={onOpenTemplates}
-          >
-            Templates
-          </Button>
-        ) : null}
-        {onCopyLink ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-            style={{ background: color.field, color: color.ink }}
-            onClick={onCopyLink}
-          >
-            Copy link
-          </Button>
-        ) : null}
-        {doneStale ? (
-          runDisabled ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  {runButton(RUN_AGAIN_LABEL, onTestRun, true)}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{blocker}</TooltipContent>
-            </Tooltip>
-          ) : (
-            runButton(RUN_AGAIN_LABEL, onTestRun, false)
-          )
-        ) : null}
-        {showStop ? runButton("Stop", onStop, false) : null}
-        {showTestRun ? (
-          runDisabled ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  {runButton("Test run", onTestRun, true)}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{blocker}</TooltipContent>
-            </Tooltip>
-          ) : (
-            runButton("Test run", onTestRun, false)
-          )
-        ) : null}
+        {showPlanChangeLink ? <PlanChangeLink /> : null}
+        {planChange ? null : (
+          <>
+            <AutonomyControl
+              value={askBelow}
+              disabled={askBelowDisabled}
+              onChange={onAskBelow}
+            />
+            <ActionAskControl
+              value={actionAsk}
+              disabled={actionAskDisabled}
+              onChange={onActionAsk}
+            />
+            {onToggleHelper ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                style={{ background: color.field, color: color.ink }}
+                aria-expanded={helperOpen}
+                aria-controls="build-helper"
+                aria-describedby="build-helper-desc"
+                title={BUILD_HELPER_DESCRIPTION}
+                onClick={onToggleHelper}
+              >
+                {BUILD_HELPER_LABEL}
+              </Button>
+            ) : null}
+            <span id="build-helper-desc" className="sr-only">
+              {BUILD_HELPER_DESCRIPTION}
+            </span>
+            {onOpenTemplates ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                style={{ background: color.field, color: color.ink }}
+                aria-haspopup="dialog"
+                onClick={onOpenTemplates}
+              >
+                Templates
+              </Button>
+            ) : null}
+            {onCopyLink ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                style={{ background: color.field, color: color.ink }}
+                onClick={onCopyLink}
+              >
+                Copy link
+              </Button>
+            ) : null}
+            {doneStale ? (
+              runDisabled ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      {runButton(RUN_AGAIN_LABEL, onTestRun, true)}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{blocker}</TooltipContent>
+                </Tooltip>
+              ) : (
+                runButton(RUN_AGAIN_LABEL, onTestRun, false)
+              )
+            ) : null}
+            {showStop ? runButton("Stop", onStop, false) : null}
+            {showTestRun ? (
+              runDisabled ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      {runButton("Test run", onTestRun, true)}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{blocker}</TooltipContent>
+                </Tooltip>
+              ) : (
+                runButton("Test run", onTestRun, false)
+              )
+            ) : null}
+          </>
+        )}
         <p
           className="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[12px] font-medium"
           style={{ background: color.field, color: color.muted }}
         >
-          {doneStale
-            ? incompleteCount > 0
-              ? `Step changed · ${incompleteCount} incomplete`
-              : "Step changed · run again"
-            : runPhase === "done" && totalMs !== undefined
-              ? `Run complete · ${formatElapsed(totalMs)}`
-              : summary}
+          {planChange
+            ? "Revised plan"
+            : doneStale
+              ? incompleteCount > 0
+                ? `Step changed · ${incompleteCount} incomplete`
+                : "Step changed · run again"
+              : runPhase === "done" && totalMs !== undefined
+                ? `Run complete · ${formatElapsed(totalMs)}`
+                : summary}
         </p>
       </div>
     </header>

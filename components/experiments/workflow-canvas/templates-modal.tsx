@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { PlanChangeLink } from "./plan-change-link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -333,6 +334,7 @@ export function TemplatesModal({
           >
             Start from scratch
           </Button>
+          <PlanChangeLink />
           <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
             <p
               className="min-w-0 truncate text-[13px]"

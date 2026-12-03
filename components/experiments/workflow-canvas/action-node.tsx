@@ -22,6 +22,7 @@ import {
   type StaleReason,
 } from "@/lib/experiments/workflow-canvas/run-machine";
 import { STILL_AFTER_MS } from "@/lib/experiments/workflow-canvas/run-timings";
+import type { PlanDiffKind } from "@/lib/experiments/workflow-canvas/plan-change";
 import {
   accent,
   color,
@@ -63,6 +64,8 @@ type ActionNodeCardProps = {
   dispatch: (action: FlowAction) => void;
   readOnly?: boolean;
   highlighted?: boolean;
+  diffKind?: PlanDiffKind;
+  diffNote?: string;
   runState?: NodeRunState;
   output?: string;
   elapsedMs?: number;
@@ -85,6 +88,8 @@ export function ActionNodeCard({
   dispatch,
   readOnly = false,
   highlighted = false,
+  diffKind,
+  diffNote,
   runState,
   output,
   elapsedMs,
@@ -149,6 +154,8 @@ export function ActionNodeCard({
         }
         readOnly={readOnly}
         highlighted={highlighted}
+        diffKind={diffKind}
+        diffNote={diffNote}
         running={running}
         runDurationMs={runDurationMs}
         autonomy={node.autonomy}

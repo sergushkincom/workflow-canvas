@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -27,6 +28,10 @@ import {
 } from "@/lib/experiments/workflow-canvas/canvas-link";
 import type { NamedWorkflow } from "@/lib/experiments/workflow-canvas/credentials";
 import { initialFlowState } from "@/lib/experiments/workflow-canvas/flow-reducer";
+import {
+  planFlow,
+  type PlanView,
+} from "@/lib/experiments/workflow-canvas/plan-change";
 import { getNodeType } from "@/lib/experiments/workflow-canvas/node-types";
 import {
   BLANK_WORKFLOW_NAME,
@@ -96,7 +101,17 @@ function editorFromShare(
 function sessionFromProps(
   captureState: CaptureState | undefined,
   flowId: string | null | undefined,
+  planChange: boolean,
+  planView: PlanView,
 ): EditorSession | null {
+  if (planChange) {
+    return {
+      key: "plan-changed",
+      name: "Support triage",
+      flow: planFlow(planView),
+      autoFocusTitle: false,
+    };
+  }
   if (captureState) {
     return {
       key: "capture",
@@ -140,16 +155,24 @@ export function WorkflowApp({
   captureState,
   flowId,
   nudgeDelayMs = IDLE_NUDGE_MS,
+  planChange = false,
+  planView = "after",
 }: {
   captureState?: CaptureState;
   flowId?: string | null;
   nudgeDelayMs?: number;
+  planChange?: boolean;
+  planView?: PlanView;
 }) {
-  const [incoming] = useState(() => readIncomingShare(captureState));
+  const [incoming] = useState(() =>
+    planChange
+      ? { ok: false as const, reason: "empty" as const }
+      : readIncomingShare(captureState),
+  );
   const [editor, setEditor] = useState<EditorSession | null>(() =>
     incoming.ok
       ? editorFromShare(incoming.snapshot)
-      : sessionFromProps(captureState, flowId),
+      : sessionFromProps(captureState, flowId, planChange, planView),
   );
   const [linkNotice, setLinkNotice] = useState<string | null>(() => {
     if (incoming.ok || incoming.reason === "empty") {
@@ -164,6 +187,7 @@ export function WorkflowApp({
     editor ? "workflows" : "home",
   );
   const narrow = useNarrowShell();
+  const router = useRouter();
   const nextKey = useRef(1);
   const addStepRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"shell" | "editor" | null>(null);
@@ -244,7 +268,15 @@ export function WorkflowApp({
     setModalOpen(false);
   }
 
+  function leavePlanChange() {
+    router.push("/experiments/workflow-canvas");
+  }
+
   function onSection(next: ShellSection) {
+    if (planChange) {
+      leavePlanChange();
+      return;
+    }
     if (next === "workflows" && editor) {
       setShowEditor(true);
       setSection("workflows");
@@ -315,7 +347,13 @@ export function WorkflowApp({
         collapsed={collapsed}
         modalOpen={modalOpen}
         onSection={onSection}
-        onOpenTemplates={() => setModalOpen(true)}
+        onOpenTemplates={() => {
+          if (planChange) {
+            leavePlanChange();
+            return;
+          }
+          setModalOpen(true);
+        }}
       />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {showEditor && editor ? (
@@ -329,6 +367,8 @@ export function WorkflowApp({
             initialViewport={editor.viewport}
             initialAskBelow={editor.askBelow}
             onFlowChange={rememberFlow}
+            planChange={planChange}
+            initialPlanView={planView}
           />
         ) : (
           <FirstRunShell

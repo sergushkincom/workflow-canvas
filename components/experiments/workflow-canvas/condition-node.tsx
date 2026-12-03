@@ -28,6 +28,7 @@ import type {
   NodeRunState,
   StaleReason,
 } from "@/lib/experiments/workflow-canvas/run-machine";
+import type { PlanDiffKind } from "@/lib/experiments/workflow-canvas/plan-change";
 import {
   color,
   tokenStyle,
@@ -56,6 +57,8 @@ type ConditionNodeCardProps = {
   assistantMinimized?: boolean;
   assistantNarrow?: boolean;
   highlighted?: boolean;
+  diffKind?: PlanDiffKind;
+  diffNote?: string;
   onAssistantOpen?: () => void;
   onAssistantClose?: () => void;
   onAssistantMinimize?: () => void;
@@ -83,6 +86,8 @@ export function ConditionNodeCard({
   assistantMinimized = false,
   assistantNarrow = false,
   highlighted = false,
+  diffKind,
+  diffNote,
   onAssistantOpen,
   onAssistantClose,
   onAssistantMinimize,
@@ -131,6 +136,8 @@ export function ConditionNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        diffKind={diffKind}
+        diffNote={diffNote}
         autonomy="alone"
       >
         <div

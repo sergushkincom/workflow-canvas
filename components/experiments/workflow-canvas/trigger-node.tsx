@@ -15,6 +15,7 @@ import type {
   NodeRunState,
   StaleReason,
 } from "@/lib/experiments/workflow-canvas/run-machine";
+import type { PlanDiffKind } from "@/lib/experiments/workflow-canvas/plan-change";
 import {
   color,
   tokenStyle,
@@ -37,6 +38,8 @@ type TriggerNodeCardProps = {
   onRunAgain?: () => void;
   runAgainDisabled?: boolean;
   highlighted?: boolean;
+  diffKind?: PlanDiffKind;
+  diffNote?: string;
   onChooseTrigger?: () => void;
   triggerPickerOpen?: boolean;
 };
@@ -57,6 +60,8 @@ export function TriggerNodeCard({
   onRunAgain,
   runAgainDisabled = false,
   highlighted = false,
+  diffKind,
+  diffNote,
   onChooseTrigger,
   triggerPickerOpen = false,
 }: TriggerNodeCardProps) {
@@ -82,6 +87,8 @@ export function TriggerNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        diffKind={diffKind}
+        diffNote={diffNote}
         autonomy="alone"
       >
         <div

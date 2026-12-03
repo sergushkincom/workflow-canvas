@@ -10,6 +10,7 @@ import { CredentialsPanel } from "./credentials-panel";
 import { StarterCards } from "./starter-cards";
 import { TriggerPicker } from "./trigger-picker";
 import { useIdleNudge } from "./use-idle-nudge";
+import { PlanChangeLink } from "./plan-change-link";
 import { Button } from "@/components/ui/button";
 import {
   BUILD_HELPER_DESCRIPTION,
@@ -175,6 +176,7 @@ function HomeCanvas({
               Saved in this tab
             </span>
           ) : null}
+          {nudgePaused ? null : <PlanChangeLink />}
           <Button
             type="button"
             variant="outline"
