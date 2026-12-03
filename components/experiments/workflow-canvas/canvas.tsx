@@ -504,7 +504,6 @@ export function WorkflowCanvas({
         : idleRun,
   );
   const [planView, setPlanView] = useState<PlanView>(initialPlanView);
-  const [planMotion, setPlanMotion] = useState(false);
   const [enteringId, setEnteringId] = useState<string | null>(null);
   const [exitingId, setExitingId] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<Record<string, number>>({});
@@ -885,7 +884,6 @@ export function WorkflowCanvas({
     if (!reviewingPlan || next === planView) {
       return;
     }
-    setPlanMotion(true);
     setPlanView(next);
     dispatch({ type: "replaceFlow", flow: planFlow(next) });
     const params = new URLSearchParams(window.location.search);
@@ -983,12 +981,11 @@ export function WorkflowCanvas({
             </p>
           ) : null}
           <div
-            key={reviewingPlan ? planView : "flow"}
             role="listbox"
             aria-label="Workflow steps"
             className={
               reviewingPlan
-                ? `${planMotion ? "plan-diff-swap " : ""}canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-4 pb-8`
+                ? "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-4 pb-8"
                 : "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-6 pb-28"
             }
             onClick={(event) => {

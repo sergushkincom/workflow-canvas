@@ -81,11 +81,10 @@ test("reduced motion shows the revised plan immediately", async ({ page }) => {
   expect(opacity).toBe("1");
 
   await page.getByRole("button", { name: "Before" }).click();
-  const flow = page.locator(".plan-diff-swap");
-  await expect(flow).toBeVisible();
-  const animation = await flow.evaluate(
-    (element) => getComputedStyle(element).animationName,
+  const earlier = page.getByText("Lifetime value", { exact: true });
+  await expect(earlier).toBeVisible();
+  const earlierOpacity = await earlier.evaluate(
+    (element) => getComputedStyle(element).opacity,
   );
-  expect(animation).toBe("none");
-  await expect(page.getByText("Lifetime value", { exact: true })).toBeVisible();
+  expect(earlierOpacity).toBe("1");
 });
