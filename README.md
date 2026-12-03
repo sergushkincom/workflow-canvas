@@ -211,5 +211,9 @@ npm test
 
 Add `?still=5` to the URL to make the waiting state go still after 5 seconds instead of 60 — handy for recording.
 
+Open [`?state=plan-changed`](https://denys-workflow-canvas.vercel.app/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …` and a Before / After toggle. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan.
+
+[DENYS: say this in your own words if you want the plan change next to the rest of the story.]
+
 Built in my own time. Fake data throughout, no production code and nothing proprietary
 — just enough to feel the interaction.

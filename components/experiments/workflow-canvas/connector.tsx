@@ -14,6 +14,7 @@ import {
 
 /** Fixed span between steps. The draw-on stroke uses this as its length. */
 const CONNECTOR_HEIGHT = 48;
+const SHORT_CONNECTOR_HEIGHT = 24;
 
 type ConnectorProps = {
   showAdd?: boolean;
@@ -32,6 +33,8 @@ type ConnectorProps = {
    * leads into a step that was just added.
    */
   draw?: boolean;
+  /** Shorter gap, used when a comparison has to fit on one screen. */
+  short?: boolean;
 };
 
 function prefersReducedMotion(): boolean {
@@ -50,7 +53,9 @@ export function Connector({
   insertion = false,
   flow = "rest",
   draw = false,
+  short = false,
 }: ConnectorProps) {
+  const length = short ? SHORT_CONNECTOR_HEIGHT : CONNECTOR_HEIGHT;
   const fallbackId = useId();
   const { setNodeRef } = useDroppable({
     id: dropId ?? fallbackId,
@@ -62,9 +67,9 @@ export function Connector({
     <div
       ref={setNodeRef}
       className="group/connector relative flex w-full items-center justify-center"
-      style={{ height: CONNECTOR_HEIGHT, marginBlock: 20 }}
+      style={{ height: length, marginBlock: short ? 8 : 20 }}
     >
-      <ConnectorLine flow={flow} draw={draw} />
+      <ConnectorLine flow={flow} draw={draw} length={length} />
       {insertion ? (
         <span
           aria-hidden
@@ -97,7 +102,15 @@ export function Connector({
   );
 }
 
-function ConnectorLine({ flow, draw }: { flow: EdgeFlow; draw: boolean }) {
+function ConnectorLine({
+  flow,
+  draw,
+  length,
+}: {
+  flow: EdgeFlow;
+  draw: boolean;
+  length: number;
+}) {
   const [reduced] = useState(prefersReducedMotion);
   const [running, setRunning] = useState(false);
   const animate = draw && !reduced && flow !== "flowing";
@@ -129,7 +142,7 @@ function ConnectorLine({ flow, draw }: { flow: EdgeFlow; draw: boolean }) {
   }
 
   const lineStyle = {
-    "--edge-length": `${CONNECTOR_HEIGHT}px`,
+    "--edge-length": `${length}px`,
   } as CSSProperties;
 
   return (
@@ -138,15 +151,15 @@ function ConnectorLine({ flow, draw }: { flow: EdgeFlow; draw: boolean }) {
       data-edge-flow={flow}
       data-edge-draw={animate ? (running ? "run" : "hold") : undefined}
       width={2}
-      height={CONNECTOR_HEIGHT}
-      viewBox={`0 0 2 ${CONNECTOR_HEIGHT}`}
+      height={length}
+      viewBox={`0 0 2 ${length}`}
       className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
     >
       <line
         x1="1"
         y1="0"
         x2="1"
-        y2={CONNECTOR_HEIGHT}
+        y2={length}
         stroke={color.dashed}
         strokeWidth="1.25"
         className={animate ? (running ? "edge-draw" : "edge-draw-hold") : undefined}

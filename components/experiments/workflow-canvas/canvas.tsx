@@ -37,6 +37,7 @@ import {
 } from "./build-helper-panel";
 import { BuildNudge } from "./build-nudge";
 import { useBuildSession } from "./build-session";
+import { PlanChangeBanner } from "./plan-change-banner";
 import { ConditionNodeCard } from "./condition-node";
 import { Connector } from "./connector";
 import { NodePalette, PaletteCardPreview } from "./node-palette";
@@ -100,6 +101,14 @@ import {
   captureRunSnapshot,
   type CaptureState,
 } from "@/lib/experiments/workflow-canvas/capture-snapshots";
+import {
+  applyPlanView,
+  planDiffs,
+  planFlow,
+  planReviewRun,
+  type PlanDiff,
+  type PlanView,
+} from "@/lib/experiments/workflow-canvas/plan-change";
 import { edgeFlowForTarget } from "@/lib/experiments/workflow-canvas/edge-flow";
 import {
   AI_THINK_DELAY_MS,
@@ -453,6 +462,8 @@ export function WorkflowCanvas({
   initialViewport,
   initialAskBelow,
   onFlowChange,
+  planChange = false,
+  initialPlanView = "after",
 }: {
   captureState?: CaptureState;
   initialFlow?: Flow;
@@ -467,8 +478,12 @@ export function WorkflowCanvas({
   initialViewport?: ShareViewport;
   initialAskBelow?: number;
   onFlowChange?: (flow: Flow) => void;
+  /** Opens straight onto a revised plan, with before and after. */
+  planChange?: boolean;
+  initialPlanView?: PlanView;
 }) {
   const frozen = Boolean(captureState);
+  const reviewingPlan = planChange && !captureState;
   const [state, dispatch] = useReducer(
     flowReducer,
     initialFlow,
@@ -482,8 +497,13 @@ export function WorkflowCanvas({
   );
   const [run, dispatchRun] = useReducer(
     runReducer,
-    captureState ? captureRunSnapshot(captureState) : idleRun,
+    captureState
+      ? captureRunSnapshot(captureState)
+      : reviewingPlan
+        ? planReviewRun()
+        : idleRun,
   );
+  const [planView, setPlanView] = useState<PlanView>(initialPlanView);
   const [enteringId, setEnteringId] = useState<string | null>(null);
   const [exitingId, setExitingId] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<Record<string, number>>({});
@@ -517,10 +537,12 @@ export function WorkflowCanvas({
 
   const incomplete = incompleteStepCount(state.flow);
   const editingLocked =
-    run.phase === "running" || run.phase === "awaiting-decision";
+    reviewingPlan ||
+    run.phase === "running" ||
+    run.phase === "awaiting-decision";
   const hideEditChrome = editingLocked;
   const canAddSteps = !editingLocked;
-  const assistantEnabled = run.phase === "idle";
+  const assistantEnabled = run.phase === "idle" && !reviewingPlan;
 
   useIdleNudge({
     active: pickerOpen && !frozen,
@@ -852,6 +874,24 @@ export function WorkflowCanvas({
 
   const classifyState = run.nodeStates[CLASSIFY_STEP_ID];
   const showClassify = classifyState !== "skipped";
+  const planMarks = reviewingPlan ? planDiffs(planView) : [];
+
+  function planMark(id: string): PlanDiff | undefined {
+    return planMarks.find((mark) => mark.id === id);
+  }
+
+  function showPlan(next: PlanView) {
+    if (!reviewingPlan || next === planView) {
+      return;
+    }
+    setPlanView(next);
+    dispatch({ type: "replaceFlow", flow: planFlow(next) });
+    const params = new URLSearchParams(window.location.search);
+    applyPlanView(params, next);
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+    canvasRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }
   const classifyAutonomy = autonomyFor(askBelow);
   const dragPreview = dragTypeId ? getNodeType(dragTypeId) : undefined;
 
@@ -874,22 +914,24 @@ export function WorkflowCanvas({
         onDragCancel={clearPaletteDrag}
       >
       <div className="flex h-full bg-page">
-        <NodePalette
-          notice={notice}
-          locked={editingLocked}
-          recentTypes={recentNodes.types}
-          onAppend={(nodeTypeId) =>
-            insertNodeAt(nodeTypeId, state.flow.steps.length)
-          }
-        />
+        {reviewingPlan ? null : (
+          <NodePalette
+            notice={notice}
+            locked={editingLocked}
+            recentTypes={recentNodes.types}
+            onAppend={(nodeTypeId) =>
+              insertNodeAt(nodeTypeId, state.flow.steps.length)
+            }
+          />
+        )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar
           title={title}
-          onOpenTemplates={onOpenTemplates}
-          onCopyLink={frozen ? undefined : onCopyLink}
+          onOpenTemplates={reviewingPlan ? undefined : onOpenTemplates}
+          onCopyLink={frozen || reviewingPlan ? undefined : onCopyLink}
           helperOpen={helperOpen}
           onToggleHelper={
-            frozen
+            frozen || reviewingPlan
               ? undefined
               : () => {
                   setPickerOpen(false);
@@ -910,7 +952,12 @@ export function WorkflowCanvas({
           actionAsk={askCoverage(state.flow)}
           actionAskDisabled={frozen || editingLocked}
           onActionAsk={onActionAsk}
+          planChange={reviewingPlan}
+          showPlanChangeLink={!frozen && !reviewingPlan}
         />
+        {reviewingPlan ? (
+          <PlanChangeBanner view={planView} onView={showPlan} />
+        ) : null}
         <div className="relative min-h-0 min-w-0 flex-1">
         <div
           ref={canvasRef}
@@ -936,7 +983,11 @@ export function WorkflowCanvas({
           <div
             role="listbox"
             aria-label="Workflow steps"
-            className="canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-6 pb-28"
+            className={
+              reviewingPlan
+                ? "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-4 pb-8"
+                : "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-6 pb-28"
+            }
             onClick={(event) => {
               if (editingLocked) {
                 return;
@@ -966,6 +1017,8 @@ export function WorkflowCanvas({
               runDurationMs={TRIGGER_MS}
               {...staleFooter("trigger")}
               highlighted={highlightIds.includes(state.flow.trigger.id)}
+              diffKind={planMark(state.flow.trigger.id)?.kind}
+              diffNote={planMark(state.flow.trigger.id)?.note}
               triggerPickerOpen={pickerOpen}
               onChooseTrigger={
                 frozen || editingLocked
@@ -991,6 +1044,7 @@ export function WorkflowCanvas({
                     insertion={overDropId === `insert-${index}`}
                     flow={edgeFlowForTarget(run.nodeStates[node.id])}
                     draw={enteringId === node.id}
+                    short={reviewingPlan}
                   />
                   {isConditionNode(node) ? (
                   <DndContext
@@ -1038,6 +1092,8 @@ export function WorkflowCanvas({
                           setAssistantMinimized(true);
                         }}
                         highlighted={highlightIds.includes(node.id)}
+                        diffKind={planMark(node.id)?.kind}
+                        diffNote={planMark(node.id)?.note}
                       />
                     </SortableContext>
                   </DndContext>
@@ -1053,6 +1109,8 @@ export function WorkflowCanvas({
                       dispatch={commitEdit}
                       readOnly={editingLocked}
                       highlighted={highlightIds.includes(node.id)}
+                      diffKind={planMark(node.id)?.kind}
+                      diffNote={planMark(node.id)?.note}
                       runState={run.nodeStates[node.id]}
                       output={run.outputs[node.id]}
                       elapsedMs={run.elapsed[node.id]}
@@ -1085,7 +1143,7 @@ export function WorkflowCanvas({
                       }
                     />
                   )}
-                  {isLast && !showClassify ? (
+                  {isLast && !showClassify && !reviewingPlan ? (
                     <Connector
                       showAdd
                       hideAdd={!canAddSteps}
