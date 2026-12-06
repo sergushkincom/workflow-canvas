@@ -9,6 +9,7 @@ export function SampleTicketCard() {
       className="animate-ticket-in mb-0 rounded-[12px] shadow-card"
       style={{
         width: NODE_WIDTH,
+        maxWidth: "100%",
         background: color.surface,
         padding: 16,
       }}

@@ -179,6 +179,91 @@ test("keyboard opens the selected template", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Test run" })).toBeEnabled();
 });
 
+async function expectPlaceholderFits(
+  input: ReturnType<Page["getByRole"]>,
+) {
+  const measured = await input.evaluate((el) => {
+    if (!(el instanceof HTMLInputElement)) {
+      return { fits: false, needed: 0, available: 0 };
+    }
+    const style = getComputedStyle(el);
+    const probe = document.createElement("span");
+    probe.textContent = el.placeholder;
+    probe.style.font = style.font;
+    probe.style.letterSpacing = style.letterSpacing;
+    probe.style.whiteSpace = "nowrap";
+    probe.style.position = "absolute";
+    probe.style.left = "-9999px";
+    document.body.appendChild(probe);
+    const needed = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { fits: needed <= el.clientWidth + 1, needed, available: el.clientWidth };
+  });
+  expect(
+    measured.fits,
+    `placeholder needs ${measured.needed}px, field is ${measured.available}px`,
+  ).toBe(true);
+}
+
+function overlaps(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) {
+  return (
+    a.x < b.x + b.width - 1 &&
+    a.x + a.width > b.x + 1 &&
+    a.y < b.y + b.height - 1 &&
+    a.y + a.height > b.y + 1
+  );
+}
+
+async function box(locator: ReturnType<Page["getByRole"]>) {
+  const value = await locator.boundingBox();
+  expect(value).not.toBeNull();
+  return value!;
+}
+
+async function expectPickerFits(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Start with a template" });
+  const search = dialog.getByRole("searchbox", { name: "Search templates" });
+  await expectPlaceholderFits(search);
+
+  const description = dialog.getByText(
+    "An AI step labels each ticket and routes it. Asks you when unsure.",
+    { exact: true },
+  );
+  await expect(description).toBeVisible();
+  const descriptionBox = await box(description);
+  const scratch = await box(
+    dialog.getByRole("button", { name: "Start from scratch" }),
+  );
+  const plan = await box(dialog.getByRole("link", { name: "See a plan change" }));
+  const edit = await box(
+    dialog.getByRole("button", { name: "Edit this template" }),
+  );
+  const dialogBox = await box(dialog);
+  expect(overlaps(descriptionBox, scratch)).toBe(false);
+  expect(overlaps(scratch, plan)).toBe(false);
+  expect(overlaps(scratch, edit)).toBe(false);
+  expect(overlaps(plan, edit)).toBe(false);
+  expect(descriptionBox.x + descriptionBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width + 1,
+  );
+  const chip = dialog.getByText("AI step", { exact: true }).first();
+  const chipBox = await box(chip);
+  expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width + 1,
+  );
+  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(scratch.y + 1);
+}
+
+async function expectNoPageScroll(page: Page) {
+  const wider = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
+  expect(wider).toBe(false);
+}
+
 test.describe("narrow viewport", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -189,6 +274,8 @@ test.describe("narrow viewport", () => {
     await expect(dialog).toBeInViewport();
     await expectSidebar(page, "rail");
     await expectSidebarNotCovered(page);
+    await expectPickerFits(page);
+    await expectNoPageScroll(page);
     await dialog.getByRole("searchbox", { name: "Search templates" }).fill("triage");
     await dialog
       .getByRole("radiogroup", { name: "Templates" })
@@ -201,6 +288,40 @@ test.describe("narrow viewport", () => {
     await expect(page.getByRole("spinbutton", { name: "Value" })).toBeVisible();
     await expectSidebar(page, "rail");
     await expectNavButtons(page);
+    await expectNoPageScroll(page);
+    const canvas = page.locator("[data-workflow-canvas]");
+    const canvasBox = await canvas.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    const cards = page.locator(".node-card");
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) {
+      const cardBox = await cards.nth(index).boundingBox();
+      expect(cardBox).not.toBeNull();
+      expect(cardBox!.x).toBeGreaterThanOrEqual(canvasBox!.x - 1);
+      expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(
+        canvasBox!.x + canvasBox!.width + 1,
+      );
+    }
+  });
+});
+
+test.describe("tablet viewport", () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test("template picker stays usable on a tablet", async ({ page }) => {
+    await page.goto("/experiments/workflow-canvas");
+    const dialog = page.getByRole("dialog", { name: "Start with a template" });
+    await expect(dialog).toBeVisible();
+    await expectSidebar(page, "rail");
+    await expectSidebarNotCovered(page);
+    await expectPickerFits(page);
+    await expectNoPageScroll(page);
+    await dialog.getByRole("button", { name: "Start from scratch" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Untitled workflow" }),
+    ).toBeVisible();
+    await expectNoPageScroll(page);
   });
 });
 

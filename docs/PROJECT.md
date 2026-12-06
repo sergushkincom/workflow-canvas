@@ -16,6 +16,10 @@ In a test run, a step that asks you pauses. Approve records the result as confir
 
 [DENYS: this section is the short description. Rewrite it if you want it in your own words.]
 
+## Narrow screens
+
+Below 768px the template picker is a sheet beside the sidebar, above the site footer. Search, filters, and the footer stay clear of the cards. Each step sizes to the canvas column, and Test run, Save, and the node palette sit on a bar at the bottom. From 768px to 1023px the picker stays a centered dialog: the search has its own row, and the footer wraps onto two rows. At 1024px and wider the picker is the single-row dialog.
+
 ## Plan change
 
 `?state=plan-changed` opens the canvas on a revised plan. The caption reads `Plan changed: …`. Changed, added, and removed steps are marked, and Before / After switches the two plans. `&compare=before` opens the earlier one. “See a plan change” in the template picker and on the canvas goes to the same place.

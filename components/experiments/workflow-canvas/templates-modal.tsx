@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { PlanChangeLink } from "./plan-change-link";
+import { useMediaQuery } from "./use-media-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -68,6 +69,7 @@ export function TemplatesModal({
   const [sort, setSort] = useState<TemplateSort>("popular");
   const [pickedId, setPickedId] = useState(TEMPLATES[0]?.id ?? "");
   const [searchFocused, setSearchFocused] = useState(false);
+  const phone = useMediaQuery("(max-width: 767px)");
 
   const results = useMemo(
     () =>
@@ -127,13 +129,29 @@ export function TemplatesModal({
         showCloseButton={false}
         overlayClassName="bg-[color-mix(in_srgb,var(--ink)_28%,transparent)] [animation:none!important]"
         overlayStyle={{ left: sidebarWidth }}
-        className="flex h-[min(720px,calc(100dvh-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-none [animation:none!important] sm:max-w-none"
+        className="template-picker flex h-[min(720px,calc(100dvh-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-none [animation:none!important] max-lg:h-[min(880px,calc(100dvh-2rem))] sm:max-w-none"
         style={{
           background: color.surface,
           animation: "none",
           opacity: 1,
-          left: `calc(50% + ${sidebarWidth / 2}px)`,
-          width: `min(1000px, calc(100vw - ${sidebarWidth}px - 2rem))`,
+          ["--sidebar-width" as string]: `${sidebarWidth}px`,
+          ...(phone
+            ? {
+                top: 0,
+                right: 0,
+                bottom: "2rem",
+                left: sidebarWidth,
+                width: "auto",
+                height: "auto",
+                maxHeight: "none",
+                translate: "none",
+                transform: "none",
+                borderRadius: 0,
+              }
+            : {
+                left: `calc(50% + ${sidebarWidth / 2}px)`,
+                width: `min(1000px, calc(100vw - ${sidebarWidth}px - 2rem))`,
+              }),
           boxShadow:
             "0 2px 4px color-mix(in srgb, var(--ink) 4%, transparent), 0 24px 64px -12px color-mix(in srgb, var(--ink) 28%, transparent)",
         }}
@@ -166,7 +184,7 @@ export function TemplatesModal({
           confirmSelected();
         }}
       >
-        <div className="px-6 pt-7 sm:px-8">
+        <div className="shrink-0 pt-7 pl-3 pr-14 sm:px-8">
           <DialogTitle className="text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
             Start with a template
           </DialogTitle>
@@ -184,9 +202,9 @@ export function TemplatesModal({
         >
           <X size={16} strokeWidth={1.8} aria-hidden />
         </button>
-        <div className="flex flex-wrap items-center gap-2.5 px-6 pt-5 sm:px-8">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-3 pt-5 sm:px-8">
           <div
-            className="flex h-10 min-w-[200px] flex-1 items-center gap-2.5 rounded-[8px] border px-3"
+            className="flex h-10 w-full min-w-0 flex-1 basis-full items-center gap-2.5 rounded-[8px] border px-3 lg:w-auto lg:min-w-[200px] lg:basis-auto"
             style={{
               borderColor: searchFocused ? "var(--accent)" : color.border,
               boxShadow: searchFocused
@@ -219,7 +237,7 @@ export function TemplatesModal({
             {query ? null : (
               <kbd
                 aria-hidden
-                className="rounded-[4px] border px-1.5 py-px text-[11px] font-medium"
+                className="hidden rounded-[4px] border px-1.5 py-px text-[11px] font-medium md:inline"
                 style={{
                   borderColor: color.border,
                   background: color.field,
@@ -255,7 +273,7 @@ export function TemplatesModal({
           </FilterSelect>
         </div>
         <div
-          className="flex flex-wrap gap-2 border-b px-6 pt-3.5 pb-4 sm:px-8"
+          className="flex shrink-0 flex-wrap gap-2 border-b px-3 pt-3.5 pb-4 sm:px-8"
           style={{ borderColor: color.border }}
           role="radiogroup"
           aria-label="Category"
@@ -292,7 +310,7 @@ export function TemplatesModal({
           })}
         </div>
         <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-[18px] sm:px-8"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-[18px] sm:px-8"
           style={{ background: "var(--page)" }}
         >
           <p className="sr-only" role="status">
@@ -306,7 +324,7 @@ export function TemplatesModal({
             </p>
           ) : (
             <div
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
               role="radiogroup"
               aria-label="Templates"
             >
@@ -323,21 +341,21 @@ export function TemplatesModal({
           )}
         </div>
         <div
-          className="flex flex-wrap items-center gap-2 border-t px-6 py-3 sm:h-[68px] sm:flex-nowrap sm:px-8"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-t px-3 py-3 sm:px-8 lg:h-[68px] lg:flex-nowrap"
           style={{ borderColor: color.border, background: color.surface }}
         >
           <Button
             type="button"
             variant="ghost"
-            className="h-[34px] rounded-[8px] px-3.5 text-[13px] font-medium text-ink-2"
+            className="h-[34px] shrink-0 rounded-[8px] px-3.5 text-[13px] font-medium text-ink-2"
             onClick={onStartBlank}
           >
             Start from scratch
           </Button>
           <PlanChangeLink />
-          <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
             <p
-              className="min-w-0 truncate text-[13px]"
+              className="min-w-0 text-[13px] sm:truncate"
               style={{ color: color.muted }}
             >
               Selected:{" "}
@@ -347,7 +365,7 @@ export function TemplatesModal({
             </p>
             <Button
               type="button"
-              className="h-[34px] rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]"
+              className="h-[34px] shrink-0 rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]"
               disabled={!selected}
               onClick={confirmSelected}
             >
@@ -387,7 +405,7 @@ function FilterSelect({
   const [focused, setFocused] = useState(false);
   return (
     <div
-      className="relative flex h-10 items-center gap-2 rounded-[8px] border pr-8 pl-3"
+      className="relative flex h-10 items-center gap-2 rounded-[8px] border pr-8 pl-3 max-md:w-full"
       style={{
         borderColor: focused ? "var(--accent)" : color.border,
         boxShadow: focused
@@ -494,7 +512,7 @@ function FlowPreview({
 }) {
   return (
     <span
-      className="flex h-14 items-center justify-center gap-1.5 rounded-[8px]"
+      className="flex h-14 items-center justify-center gap-1.5 rounded-[8px] max-lg:h-auto max-lg:min-h-14 max-lg:flex-wrap max-lg:content-center max-lg:px-1 max-lg:py-2"
       style={{
         backgroundColor: "var(--page)",
         backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
@@ -512,7 +530,7 @@ function FlowPreview({
               />
             ) : null}
             <span
-              className="flex h-[26px] items-center rounded-[6px] px-2 text-[11px] font-semibold tracking-[0.04em] uppercase"
+              className="flex h-[26px] items-center rounded-[6px] px-2 text-[11px] font-semibold tracking-[0.04em] uppercase max-lg:shrink-0 max-lg:whitespace-nowrap"
               style={{ background: tint.tint, color: tint.ink }}
             >
               {PREVIEW_LABEL[kind]}

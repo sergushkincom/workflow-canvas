@@ -341,7 +341,7 @@ export function WorkflowApp({
 
   return (
     <BuildSessionProvider nudgeDelayMs={nudgeDelayMs}>
-    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0 min-w-0 overflow-x-hidden">
       <AppSidebar
         section={showEditor ? "workflows" : section}
         collapsed={collapsed}

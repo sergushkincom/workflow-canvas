@@ -41,6 +41,7 @@ import { PlanChangeBanner } from "./plan-change-banner";
 import { ConditionNodeCard } from "./condition-node";
 import { Connector } from "./connector";
 import { NodePalette, PaletteCardPreview } from "./node-palette";
+import { useMediaQuery } from "./use-media-query";
 import { useRecentNodeTypes } from "./use-recent-nodes";
 import { AiStepNode } from "./run/ai-step-node";
 import type { DecisionLabel } from "./run/decision-panel";
@@ -48,7 +49,7 @@ import { ResultCard } from "./run/result-card";
 import { SampleTicketCard } from "./run/sample-ticket-card";
 import { copyCanvasLink } from "./copy-canvas-link";
 import { ShareToast } from "./share-toast";
-import { TopBar } from "./top-bar";
+import { EditorActionBar, TopBar } from "./top-bar";
 import { TriggerPicker } from "./trigger-picker";
 import { TriggerNodeCard } from "./trigger-node";
 import { useIdleNudge } from "./use-idle-nudge";
@@ -515,6 +516,8 @@ export function WorkflowCanvas({
   const session = useBuildSession();
   const [helperOpen, setHelperOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const phone = useMediaQuery("(max-width: 767px)");
   const [highlightIds, setHighlightIds] = useState<string[]>(
     () => initialHighlight?.ids ?? [],
   );
@@ -743,6 +746,7 @@ export function WorkflowCanvas({
     closeAssistant();
     setHelperOpen(false);
     setPickerOpen(false);
+    setPaletteOpen(false);
     setStartedAt({});
     startedAtRef.current = {};
     dispatchRun({ type: "start", flow: state.flow });
@@ -913,12 +917,15 @@ export function WorkflowCanvas({
         onDragEnd={onPaletteDragEnd}
         onDragCancel={clearPaletteDrag}
       >
-      <div className="flex h-full bg-page">
+      <div className="relative flex h-full min-w-0 bg-page">
         {reviewingPlan ? null : (
           <NodePalette
             notice={notice}
             locked={editingLocked}
             recentTypes={recentNodes.types}
+            sheet={phone}
+            sheetOpen={paletteOpen}
+            onSheetClose={() => setPaletteOpen(false)}
             onAppend={(nodeTypeId) =>
               insertNodeAt(nodeTypeId, state.flow.steps.length)
             }
@@ -985,8 +992,8 @@ export function WorkflowCanvas({
             aria-label="Workflow steps"
             className={
               reviewingPlan
-                ? "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-4 pb-8"
-                : "canvas-flow mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-4 pt-6 pb-28"
+                ? "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-4 pb-8 md:px-4"
+                : "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-6 pb-28 md:px-4"
             }
             onClick={(event) => {
               if (editingLocked) {
@@ -998,7 +1005,7 @@ export function WorkflowCanvas({
             }}
           >
             {run.phase !== "idle" ? (
-              <div style={{ marginBottom: 20 }}>
+              <div className="w-full min-w-0 max-w-full" style={{ marginBottom: 20 }}>
                 <SampleTicketCard />
               </div>
             ) : null}
@@ -1196,7 +1203,7 @@ export function WorkflowCanvas({
             ) : null}
 
             {run.phase === "done" && run.resultText ? (
-              <div ref={resultRef}>
+              <div ref={resultRef} className="w-full min-w-0 max-w-full">
                 <ResultCard text={run.resultText} note={staleNote} />
               </div>
             ) : null}
@@ -1287,6 +1294,16 @@ export function WorkflowCanvas({
             </div>
           ) : null}
         </div>
+        {phone && !reviewingPlan ? (
+          <EditorActionBar
+            onOpenPalette={() => setPaletteOpen(true)}
+            runPhase={run.phase}
+            incompleteCount={incomplete}
+            resultsStale={resultsStale}
+            onTestRun={startRun}
+            onStop={stopRun}
+          />
+        ) : null}
         </div>
       </div>
       <DragOverlay dropAnimation={null}>
