@@ -34,9 +34,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex h-dvh flex-col bg-page font-sans text-ink">
+      <body className="flex h-dvh flex-col overflow-x-hidden bg-page font-sans text-ink">
         <TokenStyles />
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+          {children}
+        </div>
         <SiteFooter />
       </body>
     </html>

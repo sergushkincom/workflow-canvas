@@ -85,6 +85,7 @@ export function NodeShell({
       )}
       style={{
         width,
+        maxWidth: "100%",
         gap: 6,
         outline: highlighted && !diff ? `2px solid ${accent}` : undefined,
         outlineOffset: highlighted && !diff ? 3 : undefined,

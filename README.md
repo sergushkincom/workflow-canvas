@@ -183,7 +183,7 @@ I posted this on LinkedIn and people pushed on it. Two changes so far.
 
 Building it turned up a second moving thing I hadn't counted: the step's timer, ticking every tenth of a second. That had to stop too. So the only looping animation in the prototype now has an end as well.
 
-**Mobile.** On an iPhone you couldn't reach the right edge of a node. The canvas pans on narrow screens now. It's a bandaid — the canvas was never designed for a phone, and a real fix isn't part of the question this prototype asks.
+**Mobile.** On a phone the template picker is a sheet in the column beside the sidebar. Search, the filters, and the footer each keep their own space, so the cards are not cut off by the buttons underneath. A step sizes to that column, and Test run sits on a bar at the bottom. A tablet keeps the centered picker, with the search on its own row and a footer that wraps instead of colliding.
 
 **Next.** One blocked flow waiting for a person is honest. Forty of them is a queue nobody looks at. That's the next experiment.
 

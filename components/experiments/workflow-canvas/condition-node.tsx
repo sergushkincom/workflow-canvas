@@ -119,7 +119,10 @@ export function ConditionNodeCard({
         skipped && "opacity-60",
       )}
     >
-      <div className="relative" style={{ width: node.width }}>
+      <div
+        className="relative min-w-0 max-w-full"
+        style={{ width: node.width, maxWidth: "100%" }}
+      >
         <NodeShell
         chip="If / Else"
         tintKey="condition"

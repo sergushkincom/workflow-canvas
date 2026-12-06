@@ -90,23 +90,32 @@
   background-size: 22px 22px;
 }
 
-/* iPhone: nodes are 440px; let the canvas pan instead of clipping them.
-   Desktop layout/spacing is unchanged — this only applies below md. */
+/* Phone: the template picker fills the column beside the sidebar and stops
+   above the site footer. Wider screens keep the centered dialog. */
 @media (max-width: 767px) {
-  html,
-  body {
-    overflow-x: visible;
+  .template-picker {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 2rem !important;
+    left: var(--sidebar-width, 56px) !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    translate: none !important;
+    transform: none !important;
+    border-radius: 0 !important;
   }
+}
 
-  .canvas-dots {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x pan-y;
-  }
+/* Steps are 440px. In a narrower column they shrink to the canvas so the
+   page itself does not scroll sideways. The canvas can still pan. */
+.canvas-flow {
+  min-width: 0;
+}
 
-  .canvas-flow {
-    min-width: max-content;
-  }
+.canvas-flow > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @keyframes popover-in {

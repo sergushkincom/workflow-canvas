@@ -72,6 +72,10 @@ type NodePaletteProps = {
   locked: boolean;
   recentTypes: readonly NodeTypeDef[];
   onAppend: (nodeTypeId: string) => void;
+  /** On a phone the palette covers the canvas instead of taking a column. */
+  sheet?: boolean;
+  sheetOpen?: boolean;
+  onSheetClose?: () => void;
 };
 
 function startsCollapsed(): boolean {
@@ -86,24 +90,37 @@ export function NodePalette({
   locked,
   recentTypes,
   onAppend,
+  sheet = false,
+  sheetOpen = false,
+  onSheetClose,
 }: NodePaletteProps) {
   const [collapsed, setCollapsed] = useState(() => startsCollapsed());
   const [query, setQuery] = useState("");
   const groups = groupNodeTypes(filterNodeTypes(NODE_TYPES, query));
   const recent = visibleRecentNodeTypes(recentTypes, query);
+  const showRail = !sheet && collapsed;
 
-  return (
+  if (sheet && !sheetOpen) {
+    return null;
+  }
+
+  const panel = (
     <aside
       data-node-palette=""
       aria-label="Node palette"
-      className="flex h-full min-h-0 shrink-0 flex-col"
+      className={cn(
+        "flex h-full min-h-0 flex-col",
+        sheet
+          ? "absolute inset-y-0 left-0 z-40 w-[min(280px,calc(100%-2.5rem))] shadow-raised"
+          : "shrink-0",
+      )}
       style={{
-        width: collapsed ? 44 : 280,
+        width: sheet ? undefined : showRail ? 44 : 280,
         background: color.surface,
         borderRight: `1px solid ${color.border}`,
       }}
     >
-      {collapsed ? (
+      {showRail ? (
         <div className="flex flex-col items-center gap-3 py-3">
           {NODE_GROUPS.map((group) => (
             <Tooltip key={group.id}>
@@ -143,7 +160,7 @@ export function NodePalette({
                 aria-label="Collapse node palette"
                 className="focus-ring-icon flex size-6 shrink-0 items-center justify-center rounded-[6px] outline-none hover:bg-field"
                 style={{ color: color.faint }}
-                onClick={() => setCollapsed(true)}
+                onClick={() => (sheet ? onSheetClose?.() : setCollapsed(true))}
               >
                 <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
               </button>
@@ -224,6 +241,25 @@ export function NodePalette({
         </>
       )}
     </aside>
+  );
+
+  if (!sheet) {
+    return panel;
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Close node palette"
+        className="absolute inset-0 z-30"
+        style={{
+          background: "color-mix(in srgb, var(--ink) 28%, transparent)",
+        }}
+        onClick={onSheetClose}
+      />
+      {panel}
+    </>
   );
 }
 

@@ -140,6 +140,12 @@ function HomeCanvas({
     onChooseTrigger(nodeTypeId);
   }
 
+  function onSave() {
+    setSaveNote(
+      "Saved in this tab. This prototype does not store it anywhere else.",
+    );
+  }
+
   const showEmptyNudge =
     session.nudge.visible === "empty-canvas" && emptyIdle;
   const showPickerNudge =
@@ -148,12 +154,12 @@ function HomeCanvas({
   return (
     <>
       <header
-        className="flex h-14 shrink-0 items-center gap-2 border-b px-5"
+        className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-5"
         style={{ borderColor: color.border, background: color.surface }}
       >
         <nav
           aria-label="Workflow location"
-          className="flex min-w-0 items-center gap-2 text-[14px]"
+          className="flex min-w-0 flex-1 items-center gap-2 text-[14px]"
         >
           <span style={{ color: color.muted }}>Personal</span>
           <span aria-hidden style={{ color: color.muted }}>
@@ -166,7 +172,7 @@ function HomeCanvas({
             Untitled workflow
           </h1>
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
           {saveNote ? (
             <span
               role="status"
@@ -177,25 +183,7 @@ function HomeCanvas({
             </span>
           ) : null}
           {nudgePaused ? null : <PlanChangeLink />}
-          <Button
-            type="button"
-            variant="outline"
-            disabled
-            className="h-[34px] rounded-[8px] border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-ink shadow-none"
-          >
-            Test run
-          </Button>
-          <Button
-            type="button"
-            className="h-[34px] rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]"
-            onClick={() =>
-              setSaveNote(
-                "Saved in this tab. This prototype does not store it anywhere else.",
-              )
-            }
-          >
-            Save
-          </Button>
+          <HomeRunActions onSave={onSave} />
         </div>
       </header>
       <div className="canvas-dots flex min-h-0 flex-1 flex-col overflow-auto">
@@ -273,6 +261,46 @@ function HomeCanvas({
           </button>
         </div>
       </div>
+      <div
+        className="flex shrink-0 items-center gap-2 border-t px-3 py-2 md:hidden"
+        style={{ borderColor: color.border, background: color.surface }}
+      >
+        {nudgePaused ? null : <PlanChangeLink />}
+        {saveNote ? (
+          <span
+            role="status"
+            className="min-w-0 truncate text-[12px]"
+            style={{ color: color.muted }}
+          >
+            Saved in this tab
+          </span>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <HomeRunActions onSave={onSave} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function HomeRunActions({ onSave }: { onSave: () => void }) {
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        disabled
+        className="h-[34px] rounded-[8px] border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-ink shadow-none"
+      >
+        Test run
+      </Button>
+      <Button
+        type="button"
+        className="h-[34px] rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]"
+        onClick={onSave}
+      >
+        Save
+      </Button>
     </>
   );
 }
