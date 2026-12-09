@@ -10,13 +10,16 @@ import {
   CLASSIFY_STEP_ID,
   SAMPLE_TICKET,
   SEED_CONDITION,
+  SEED_EMAIL,
 } from "./data";
 import {
   CLASSIFY_STEP_ID as EXPORTED_CLASSIFY_STEP_ID,
+  ACTION_MS,
   CONDITION_MS,
   TRIGGER_MS,
   classifyStreamDurationMs,
   createRun,
+  firstAttemptFailure,
   evaluateConditionNode,
   evaluateRow,
   formatClockTime,
@@ -35,6 +38,7 @@ import {
   approvedOutput,
   planChangedText,
   ROUTED_STEP_OUTPUT,
+  SEEDED_SEND_FAILURE,
 } from "./action-copy";
 import {
   CONDITION_DEFAULT_WIDTH,
@@ -811,5 +815,85 @@ describe("run machine", () => {
     );
     assert.equal(routed.nodeStates[CLASSIFY_STEP_ID], "skipped");
     assert.equal(routed.nodeStates[SEED_CONDITION.id], "passed");
+  });
+
+  test("the seeded send step stops once, and a retry runs only that step", () => {
+    const email: ActionNode = {
+      id: SEED_EMAIL.id,
+      kind: "action",
+      nodeTypeId: SEED_EMAIL.nodeTypeId,
+      title: "Send email",
+      subtitle: "Sends a message",
+      width: CONDITION_DEFAULT_WIDTH,
+      autonomy: "ask",
+      credentialId: SEED_EMAIL.credentialId,
+    };
+    const flow: Flow = { ...demoFlow(), steps: [...demoFlow().steps, email] };
+    const ordered = orderedRunIds(flow);
+    let run = finish(createRun(flow), "trigger", "done", triggerOutput(), TRIGGER_MS);
+    run = finish(run, SEED_CONDITION.id, "passed", "Condition met", CONDITION_MS);
+    run = runReducer(run, { type: "markRunning", id: SEED_EMAIL.id });
+
+    assert.equal(firstAttemptFailure(SEED_EMAIL.id, run.retried), SEEDED_SEND_FAILURE);
+    assert.equal(firstAttemptFailure("other-email", undefined), null);
+
+    const blank = runReducer(run, {
+      type: "failStep",
+      id: SEED_EMAIL.id,
+      message: "   ",
+      elapsedMs: ACTION_MS,
+    });
+    assert.equal(blank, run);
+
+    const stopped = runReducer(run, {
+      type: "failStep",
+      id: SEED_EMAIL.id,
+      message: `  ${SEEDED_SEND_FAILURE}  `,
+      elapsedMs: ACTION_MS,
+    });
+    assert.equal(stopped.phase, "failed");
+    assert.equal(stopped.nodeStates[SEED_EMAIL.id], "failed");
+    assert.equal(stopped.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(stopped.nodeStates.trigger, "done");
+    assert.deepEqual(stopped.failure, {
+      id: SEED_EMAIL.id,
+      message: SEEDED_SEND_FAILURE,
+    });
+    assert.equal(stopped.outputs[SEED_EMAIL.id], undefined);
+    assert.equal(stopped.elapsed[SEED_EMAIL.id], ACTION_MS);
+    assert.equal(stopped.decision, undefined);
+    assert.equal(nextPendingId(stopped, ordered), CLASSIFY_STEP_ID);
+
+    const wrong = runReducer(stopped, { type: "retryStep", id: "trigger" });
+    assert.equal(wrong, stopped);
+    assert.equal(runReducer(idleRun, { type: "retryStep", id: SEED_EMAIL.id }), idleRun);
+
+    const retried = runReducer(stopped, { type: "retryStep", id: SEED_EMAIL.id });
+    assert.equal(retried.phase, "running");
+    assert.equal(retried.failure, undefined);
+    assert.equal(retried.nodeStates[SEED_EMAIL.id], "pending");
+    assert.equal(retried.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(retried.nodeStates.trigger, "done");
+    assert.equal(retried.nodeStates[SEED_CONDITION.id], "passed");
+    assert.equal(retried.elapsed[SEED_EMAIL.id], undefined);
+    assert.equal(retried.retried?.[SEED_EMAIL.id], true);
+    assert.equal(nextPendingId(retried, ordered), SEED_EMAIL.id);
+    assert.equal(firstAttemptFailure(SEED_EMAIL.id, retried.retried), null);
+
+    const resumed = runReducer(retried, { type: "markRunning", id: SEED_EMAIL.id });
+    const asking = runReducer(resumed, {
+      type: "enterAwaiting",
+      id: SEED_EMAIL.id,
+    });
+    assert.equal(asking.phase, "awaiting-decision");
+    assert.equal(asking.nodeStates[SEED_EMAIL.id], "awaiting");
+    assert.equal(asking.nodeStates[CLASSIFY_STEP_ID], "pending");
+    assert.equal(asking.retried?.[SEED_EMAIL.id], true);
+
+    const restarted = runReducer(stopped, { type: "start", flow });
+    assert.equal(restarted.failure, undefined);
+    assert.equal(restarted.retried, undefined);
+    assert.equal(restarted.phase, "running");
+    assert.equal(runReducer(stopped, { type: "stop" }), idleRun);
   });
 });

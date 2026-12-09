@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { CLASSIFY_STEP_ID, SEED_CONDITION } from "./data";
+import { CLASSIFY_STEP_ID, SEED_CONDITION, SEED_EMAIL } from "./data";
 import { edgeFlowForTarget, type EdgeFlow } from "./edge-flow";
 import {
   CONDITION_MS,
@@ -104,5 +104,44 @@ describe("edge flow", () => {
     assert.equal(edge(run, SEED_CONDITION.id), "solid");
     assert.equal(edge(run, CLASSIFY_STEP_ID), "solid");
     assert.equal(edgeFlowForTarget("done"), "solid");
+  });
+
+  test("a stopped step freezes the edge into it and leaves the edge below at rest", () => {
+    const flow: Flow = {
+      ...demoFlow(),
+      steps: [
+        ...demoFlow().steps,
+        {
+          id: SEED_EMAIL.id,
+          kind: "action",
+          nodeTypeId: SEED_EMAIL.nodeTypeId,
+          title: "Send email",
+          subtitle: "Sends a message",
+          width: CONDITION_DEFAULT_WIDTH,
+          autonomy: "ask",
+          credentialId: SEED_EMAIL.credentialId,
+        },
+      ],
+    };
+    let run = createRun(flow);
+    run = runReducer(run, { type: "markRunning", id: SEED_EMAIL.id });
+    assert.equal(edge(run, SEED_EMAIL.id), "flowing");
+    assert.equal(edge(run, CLASSIFY_STEP_ID), "rest");
+
+    run = runReducer(run, {
+      type: "failStep",
+      id: SEED_EMAIL.id,
+      message: "The mailbox didn't answer. The note was not sent.",
+      elapsedMs: CONDITION_MS,
+    });
+    assert.equal(edge(run, SEED_EMAIL.id), "halted");
+    assert.equal(edge(run, CLASSIFY_STEP_ID), "rest");
+    assert.equal(edgeFlowForTarget("failed"), "halted");
+
+    run = runReducer(run, { type: "retryStep", id: SEED_EMAIL.id });
+    assert.equal(edge(run, SEED_EMAIL.id), "rest");
+    run = runReducer(run, { type: "markRunning", id: SEED_EMAIL.id });
+    assert.equal(edge(run, SEED_EMAIL.id), "flowing");
+    assert.equal(edge(run, CLASSIFY_STEP_ID), "rest");
   });
 });

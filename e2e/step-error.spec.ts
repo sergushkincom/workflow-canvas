@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+
+test("a test run stops at send email, then a retry continues", async ({
+  page,
+}) => {
+  await page.goto("/experiments/workflow-canvas?flow=support-triage");
+  await page.getByRole("button", { name: "Test run" }).click();
+
+  const error = page.getByRole("group", { name: "Step error" });
+  await expect(error).toBeVisible({ timeout: 20_000 });
+  await expect(error.getByRole("button", { name: "Retry step" })).toBeFocused();
+  await expect(page.locator("[data-edge-flow=halted]")).toHaveCount(1);
+  await expect(page.getByText("Step stopped", { exact: true })).toBeVisible();
+
+  const node = page.locator("[data-step-id=seed-email] .node-card");
+  const nodeBox = await node.boundingBox();
+  const cardBox = await error.boundingBox();
+  expect(nodeBox).not.toBeNull();
+  expect(cardBox).not.toBeNull();
+  expect(cardBox!.x).toBeGreaterThan(nodeBox!.x + nodeBox!.width - 1);
+
+  await error.getByRole("button", { name: "Retry step" }).click();
+  await expect(error).toHaveCount(0);
+  await expect(page.locator("[data-edge-flow=halted]")).toHaveCount(0);
+  await expect(
+    page.getByRole("group", { name: "Send email decision" }),
+  ).toBeVisible({ timeout: 20_000 });
+});
+
+test.describe("reduced motion", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+
+  test("a stopped step does not shake, and the card stays on the phone", async ({
+    page,
+  }) => {
+    await page.goto("/experiments/workflow-canvas?flow=support-triage");
+    await page.getByRole("button", { name: "Test run" }).click();
+
+    const error = page.getByRole("group", { name: "Step error" });
+    await expect(error).toBeVisible();
+    const shake = page.locator("[data-step-id=seed-email] .animate-node-shake");
+    await expect(shake).toBeVisible();
+    const animation = await shake.evaluate(
+      (node) => getComputedStyle(node).animationName,
+    );
+    expect(animation).toBe("none");
+
+    const canvas = page.locator("[data-workflow-canvas]");
+    await error.scrollIntoViewIfNeeded();
+    const canvasBox = await canvas.boundingBox();
+    const cardBox = await error.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    expect(cardBox).not.toBeNull();
+    expect(cardBox!.x).toBeGreaterThanOrEqual(canvasBox!.x - 1);
+    expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(
+      canvasBox!.x + canvasBox!.width + 1,
+    );
+
+    await error.getByRole("button", { name: "Retry step" }).click();
+    await expect(
+      page.getByRole("group", { name: "Send email decision" }),
+    ).toBeVisible();
+  });
+});

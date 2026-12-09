@@ -46,6 +46,7 @@ for (const viewport of [
     await expectNoPageScroll(page);
 
     await page.getByRole("button", { name: "Test run" }).click();
+    await page.getByRole("button", { name: "Retry step" }).click();
     const email = page.getByRole("group", { name: "Send email decision" });
     await expect(email).toBeVisible({ timeout: 20_000 });
     await email.getByRole("button", { name: "Approve" }).click();

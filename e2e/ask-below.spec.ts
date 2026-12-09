@@ -37,6 +37,7 @@ test("lowering the line lets the classify step decide, and the link keeps it", a
   await expect(page.getByText("Runs alone", { exact: true })).toHaveCount(3);
 
   await page.getByRole("button", { name: "Test run" }).click();
+  await page.getByRole("button", { name: "Retry step" }).click();
   const emailDecision = page.getByRole("group", { name: "Send email decision" });
   await expect(emailDecision).toBeVisible({ timeout: 20_000 });
   await emailDecision.getByRole("button", { name: "Approve" }).click();

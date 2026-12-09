@@ -73,3 +73,7 @@ export function planChangedText(nodeTypeId: string, reason: string): string {
 
 // [DENYS: what the step itself says when you route it to a person.]
 export const ROUTED_STEP_OUTPUT = "Sent to a person";
+
+/** The seeded send step says this once, the first time a test run reaches it. */
+export const SEEDED_SEND_FAILURE =
+  "The mailbox didn't answer. The note was not sent.";

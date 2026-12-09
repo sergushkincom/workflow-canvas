@@ -291,9 +291,11 @@ export function TopBar({
               ? incompleteCount > 0
                 ? `Step changed · ${incompleteCount} incomplete`
                 : "Step changed · run again"
-              : runPhase === "done" && totalMs !== undefined
-                ? `Run complete · ${formatElapsed(totalMs)}`
-                : summary}
+              : runPhase === "failed"
+                ? "Step stopped"
+                : runPhase === "done" && totalMs !== undefined
+                  ? `Run complete · ${formatElapsed(totalMs)}`
+                  : summary}
         </p>
       </div>
     </header>

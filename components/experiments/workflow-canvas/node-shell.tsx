@@ -13,6 +13,7 @@ import {
 import {
   accent,
   color,
+  failure,
   typeTint,
   type TypeTintKey,
 } from "@/lib/experiments/workflow-canvas/tokens";
@@ -44,6 +45,7 @@ type NodeShellProps = {
   running?: boolean;
   runDurationMs?: number;
   highlighted?: boolean;
+  failed?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
   autonomy: Autonomy;
@@ -65,6 +67,7 @@ export function NodeShell({
   running = false,
   runDurationMs,
   highlighted = false,
+  failed = false,
   diffKind,
   diffNote,
   autonomy,
@@ -73,14 +76,17 @@ export function NodeShell({
   const tint = typeTint[tintKey];
   const diff = diffKind ? planDiffTone[diffKind] : null;
   const diffId = useId();
+  const failedId = useId();
 
   return (
     <div
       data-build-highlight={highlighted ? "true" : undefined}
       data-plan-diff={diffKind}
+      data-failed={failed ? "true" : undefined}
       className={cn(
         "group/node relative flex flex-col items-start",
         dimmed && "opacity-40",
+        failed && "animate-node-shake",
         className,
       )}
       style={{
@@ -126,6 +132,24 @@ export function NodeShell({
               {diff.label}
             </span>
           ) : null}
+          {failed ? (
+            <span
+              id={failedId}
+              className="inline-flex items-center font-medium tracking-[0.04em] uppercase"
+              style={{
+                background: color.surface,
+                color: failure.ink,
+                border: `1px solid ${failure.line}`,
+                fontSize: 11,
+                fontWeight: 500,
+                borderRadius: 6,
+                paddingInline: 8,
+                paddingBlock: 2,
+              }}
+            >
+              Stopped
+            </span>
+          ) : null}
         </span>
         <AutonomyBadge mode={autonomy} onToggle={onAutonomyToggle} />
       </span>
@@ -145,11 +169,13 @@ export function NodeShell({
           aria-disabled={dimmed || undefined}
           aria-keyshortcuts={onStartRename ? "F2" : undefined}
           aria-describedby={
-            diff
-              ? diffNote
-                ? `${diffId} ${diffId}-note`
-                : diffId
-              : undefined
+            failed
+              ? failedId
+              : diff
+                ? diffNote
+                  ? `${diffId} ${diffId}-note`
+                  : diffId
+                : undefined
           }
           tabIndex={readOnly || dimmed ? -1 : 0}
           onClick={(event) => {
@@ -184,13 +210,18 @@ export function NodeShell({
             selected ? "" : "shadow-card hover:shadow-raised",
           )}
           data-selected={selected || undefined}
+          data-failed={failed || undefined}
           style={{
-            background: diff
-              ? `linear-gradient(90deg, ${diff.wash}, ${color.surface} 32%)`
-              : color.surface,
-            boxShadow: diff
-              ? `inset 4px 0 0 ${diff.line}, var(--shadow-card)`
-              : undefined,
+            background: failed
+              ? `linear-gradient(90deg, ${failure.wash}, ${color.surface} 42%)`
+              : diff
+                ? `linear-gradient(90deg, ${diff.wash}, ${color.surface} 32%)`
+                : color.surface,
+            boxShadow: failed
+              ? `inset 4px 0 0 ${failure.line}, var(--shadow-card)`
+              : diff
+                ? `inset 4px 0 0 ${diff.line}, var(--shadow-card)`
+                : undefined,
           }}
         >
           {children}
