@@ -2,12 +2,14 @@ import {
   approvedOutput,
   planChangedText,
   ROUTED_STEP_OUTPUT,
+  SEEDED_SEND_FAILURE,
 } from "./action-copy";
 import {
   CLASSIFY_REASONING,
   CLASSIFY_STEP_ID,
   SAMPLE_TICKET,
   SAMPLE_TICKET_VALUES,
+  SEED_EMAIL,
 } from "./data";
 import {
   ACTION_MS,
@@ -19,7 +21,12 @@ import {
 import { applyConfigStale, type StaleReason } from "./stale";
 import type { ConditionNode, ConditionRow, Flow } from "./types";
 
-export type RunPhase = "idle" | "running" | "awaiting-decision" | "done";
+export type RunPhase =
+  | "idle"
+  | "running"
+  | "awaiting-decision"
+  | "failed"
+  | "done";
 
 export type NodeRunState =
   | "pending"
@@ -27,7 +34,13 @@ export type NodeRunState =
   | "passed"
   | "skipped"
   | "awaiting"
-  | "done";
+  | "done"
+  | "failed";
+
+export type StepFailure = {
+  id: string;
+  message: string;
+};
 
 export type { StaleReason };
 
@@ -45,6 +58,10 @@ export type Run = {
   decision?: "confirmed" | "escalated" | "automatic";
   totalMs?: number;
   resultText?: string;
+  /** Set while a step is stopped and the run is waiting for a retry. */
+  failure?: StepFailure;
+  /** Steps that already failed once in this run. A retry does not fail again. */
+  retried?: Record<string, true>;
   /**
    * Set when a person sends a step back. The result card keeps this
    * instead of the usual routing line.
@@ -83,7 +100,9 @@ export type RunAction =
       elapsedMs: number;
     }
   | { type: "escalate"; elapsedMs: number }
-  | { type: "markConfigStale"; id: string; orderedIds: string[] };
+  | { type: "markConfigStale"; id: string; orderedIds: string[] }
+  | { type: "failStep"; id: string; message: string; elapsedMs: number }
+  | { type: "retryStep"; id: string };
 
 export const idleRun: Run = {
   phase: "idle",
@@ -342,6 +361,37 @@ export function runReducer(state: Run, action: RunAction): Run {
         resultText: state.planChange ?? AUTOMATIC_RESULT,
       };
     }
+    case "failStep": {
+      const message = action.message.trim();
+      if (!message) {
+        return state;
+      }
+      const elapsed = { ...state.elapsed, [action.id]: action.elapsedMs };
+      return {
+        ...state,
+        phase: "failed",
+        nodeStates: { ...state.nodeStates, [action.id]: "failed" },
+        elapsed,
+        totalMs: sumElapsed(elapsed),
+        failure: { id: action.id, message },
+      };
+    }
+    case "retryStep": {
+      if (state.phase !== "failed" || state.failure?.id !== action.id) {
+        return state;
+      }
+      const elapsed = { ...state.elapsed };
+      delete elapsed[action.id];
+      return {
+        ...state,
+        phase: "running",
+        failure: undefined,
+        nodeStates: { ...state.nodeStates, [action.id]: "pending" },
+        elapsed,
+        totalMs: sumElapsed(elapsed),
+        retried: { ...state.retried, [action.id]: true },
+      };
+    }
     case "markConfigStale": {
       const stale = applyConfigStale(
         state.stale,
@@ -402,6 +452,20 @@ export function idsBelow(orderedIds: string[], id: string): string[] {
     return [];
   }
   return orderedIds.slice(index + 1);
+}
+
+/**
+ * The seeded send step fails on its first attempt. A retry of that step
+ * continues the same run instead of failing again.
+ */
+export function firstAttemptFailure(
+  id: string,
+  retried: Readonly<Record<string, true>> | undefined,
+): string | null {
+  if (id !== SEED_EMAIL.id || retried?.[id]) {
+    return null;
+  }
+  return SEEDED_SEND_FAILURE;
 }
 
 export function nextPendingId(run: Run, orderedIds: string[]): string | null {

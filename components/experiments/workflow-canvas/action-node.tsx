@@ -8,6 +8,7 @@ import { NodeTitle, type NodeTitleHandle } from "./node-title";
 import { PaletteIconTile } from "./node-palette";
 import { ActionAskPanel } from "./run/decision-panel";
 import { RunNodeFooter } from "./run/run-node-footer";
+import { StepErrorCard } from "./run/step-error-card";
 import { cn } from "@/lib/utils";
 import { actionPlanLine } from "@/lib/experiments/workflow-canvas/action-copy";
 import { nodeAcceptsCredential } from "@/lib/experiments/workflow-canvas/credentials";
@@ -77,6 +78,8 @@ type ActionNodeCardProps = {
   onApprove?: (elapsedMs: number) => void;
   onSendBack?: (reason: string, elapsedMs: number) => void;
   onRouteToHuman?: (elapsedMs: number) => void;
+  failureMessage?: string;
+  onRetry?: () => void;
 };
 
 export function ActionNodeCard({
@@ -101,6 +104,8 @@ export function ActionNodeCard({
   onApprove,
   onSendBack,
   onRouteToHuman,
+  failureMessage,
+  onRetry,
 }: ActionNodeCardProps) {
   const definition = getNodeType(node.nodeTypeId);
   const tintKey: TypeTintKey = definition?.tint ?? "neutral";
@@ -110,6 +115,7 @@ export function ActionNodeCard({
   const awaiting = runState === "awaiting";
   const running = runState === "running";
   const skipped = runState === "skipped";
+  const failed = runState === "failed";
   const [stillWait, setStillWait] = useState<StillWait | null>(null);
   const still = awaiting && stillWait?.runStartedAt === startedAt;
   const ticking = running || (awaiting && !still);
@@ -140,6 +146,10 @@ export function ActionNodeCard({
         skipped && "opacity-60",
       )}
     >
+      <div
+        className="step-error-anchor min-w-0"
+        style={{ width: node.width, maxWidth: "100%" }}
+      >
       <NodeShell
         chip={chip}
         tintKey={tintKey}
@@ -158,6 +168,7 @@ export function ActionNodeCard({
         diffNote={diffNote}
         running={running}
         runDurationMs={runDurationMs}
+        failed={failed}
         autonomy={node.autonomy}
         onAutonomyToggle={
           canToggle
@@ -275,6 +286,10 @@ export function ActionNodeCard({
           runAgainDisabled={runAgainDisabled}
         />
       </NodeShell>
+      {failed && failureMessage && onRetry ? (
+        <StepErrorCard message={failureMessage} onRetry={onRetry} />
+      ) : null}
+      </div>
     </div>
   );
 }

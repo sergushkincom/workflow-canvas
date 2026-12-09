@@ -26,6 +26,7 @@ type ConnectorProps = {
   /**
    * Test-run read of this connector. `rest` and `solid` keep the existing
    * stroke colour. `flowing` draws accent dashes toward the step below.
+   * `halted` freezes those dashes when the step stops with an error.
    */
   flow?: EdgeFlow;
   /**
@@ -131,12 +132,15 @@ function ConnectorLine({
     };
   }, [animate]);
 
-  if (flow === "flowing") {
+  if (flow === "flowing" || flow === "halted") {
     return (
       <span
         aria-hidden
         data-edge-flow={flow}
-        className="edge-flow absolute top-0 left-1/2 h-full w-0.5 -translate-x-1/2"
+        className={cn(
+          "absolute top-0 left-1/2 h-full w-0.5 -translate-x-1/2",
+          flow === "halted" ? "edge-halted" : "edge-flow",
+        )}
       />
     );
   }

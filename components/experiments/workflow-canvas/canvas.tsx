@@ -82,6 +82,7 @@ import {
   idsBelow,
   idleRun,
   classifyStreamDurationMs,
+  firstAttemptFailure,
   nextPendingId,
   orderedRunIds,
   runReducer,
@@ -314,7 +315,11 @@ function useRunDriver(
   }, []);
 
   useEffect(() => {
-    if (run.phase === "idle" || run.phase === "done") {
+    if (
+      run.phase === "idle" ||
+      run.phase === "done" ||
+      run.phase === "failed"
+    ) {
       bag.current.clearAll();
     }
   }, [run.phase]);
@@ -411,6 +416,19 @@ function useRunDriver(
       const nodeTypeId = node.nodeTypeId;
       const asks = node.autonomy === "ask";
       timers.setTimeout(() => {
+        const failure = firstAttemptFailure(
+          activeId,
+          runRef.current.retried,
+        );
+        if (failure) {
+          dispatchRun({
+            type: "failStep",
+            id: activeId,
+            message: failure,
+            elapsedMs: ACTION_MS,
+          });
+          return;
+        }
         if (asks) {
           dispatchRun({ type: "enterAwaiting", id: activeId });
           return;
@@ -542,7 +560,8 @@ export function WorkflowCanvas({
   const editingLocked =
     reviewingPlan ||
     run.phase === "running" ||
-    run.phase === "awaiting-decision";
+    run.phase === "awaiting-decision" ||
+    run.phase === "failed";
   const hideEditChrome = editingLocked;
   const canAddSteps = !editingLocked;
   const assistantEnabled = run.phase === "idle" && !reviewingPlan;
@@ -737,6 +756,17 @@ export function WorkflowCanvas({
         orderedIds: orderedRunIds(state.flow),
       });
     }
+  }
+
+  function retryFailedStep(id: string) {
+    if (run.failure?.id !== id) {
+      return;
+    }
+    const next = { ...startedAtRef.current };
+    delete next[id];
+    startedAtRef.current = next;
+    setStartedAt(next);
+    dispatchRun({ type: "retryStep", id });
   }
 
   function startRun() {
@@ -1147,6 +1177,16 @@ export function WorkflowCanvas({
                           id: node.id,
                           elapsedMs,
                         })
+                      }
+                      failureMessage={
+                        run.failure?.id === node.id
+                          ? run.failure.message
+                          : undefined
+                      }
+                      onRetry={
+                        run.failure?.id === node.id
+                          ? () => retryFailedStep(node.id)
+                          : undefined
                       }
                     />
                   )}

@@ -345,7 +345,8 @@
   animation: insertion-in 120ms ease-out;
 }
 
-.edge-flow {
+.edge-flow,
+.edge-halted {
   background-color: transparent;
   background-image: repeating-linear-gradient(
     to bottom,
@@ -353,7 +354,76 @@
     transparent 6px 12px
   );
   background-size: 100% 12px;
+}
+
+.edge-flow {
   animation: edge-flow 0.55s linear infinite;
+}
+
+/* The dashes stay where the run stopped. No travel. */
+.edge-halted {
+  animation: none;
+}
+
+/* One short jolt when a step stops. Reduced motion removes it below. */
+@keyframes node-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-6px);
+  }
+  36% {
+    transform: translateX(4px);
+  }
+  54% {
+    transform: translateX(-3px);
+  }
+  72% {
+    transform: translateX(1px);
+  }
+}
+
+.animate-node-shake {
+  animation: node-shake 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes error-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-error-card {
+  animation: error-card-in 180ms ease-out;
+}
+
+/* Beside the step when the column has room. Otherwise it stacks under it
+   so a phone does not grow a sideways scroll. */
+.step-error-anchor {
+  position: relative;
+}
+
+.step-error-card {
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (min-width: 1280px) {
+  .step-error-card {
+    position: absolute;
+    top: 28px;
+    left: calc(100% + 12px);
+    width: 280px;
+    margin-top: 0;
+    z-index: 20;
+  }
 }
 
 /* One focus ring: 2px solid accent. Unlayered so it wins over utility shadows. */
@@ -466,6 +536,11 @@
   }
 
   .edge-flow {
+    animation: none;
+  }
+
+  .animate-node-shake,
+  .animate-error-card {
     animation: none;
   }
 }

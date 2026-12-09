@@ -53,6 +53,7 @@ test("an asking step can be toggled, paused, and sent back", async ({
   await expect(askSteps.getByRole("radio", { name: "Some" })).toBeChecked();
 
   await page.getByRole("button", { name: "Test run" }).click();
+  await page.getByRole("button", { name: "Retry step" }).click();
   const decision = page.getByRole("group", { name: "Send email decision" });
   await expect(decision).toBeVisible({ timeout: 20_000 });
   await expect(decision.getByRole("button", { name: "Approve" })).toBeVisible();
@@ -87,6 +88,14 @@ test("routing an asking step to a person ends the run", async ({ page }) => {
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Test run" }).click();
+  const error = page.getByRole("group", { name: "Step error" });
+  await expect(error).toBeVisible({ timeout: 20_000 });
+  await expect(error).toContainText(
+    "The mailbox didn't answer. The note was not sent.",
+  );
+  await expect(page.locator("[data-edge-flow=halted]")).toHaveCount(1);
+  await error.getByRole("button", { name: "Retry step" }).click();
+  await expect(error).toHaveCount(0);
   const decision = page.getByRole("group", { name: "Send email decision" });
   await expect(decision).toBeVisible({ timeout: 20_000 });
   await decision.getByRole("button", { name: "Route to a human" }).click();

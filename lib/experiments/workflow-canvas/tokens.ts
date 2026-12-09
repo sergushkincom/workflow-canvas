@@ -7,6 +7,16 @@ export const accent = "#0B7285";
 /** Primary button hover (derived from accent, not a type tint) */
 export const accentHover = "#096677";
 
+/**
+ * A step that stopped during a test run.
+ * Same red as a removed step in a plan comparison, so the canvas keeps one red.
+ */
+export const failure = {
+  wash: "#FDE8E8",
+  ink: "#991B1B",
+  line: "#DC2626",
+} as const;
+
 export const color = {
   canvas: "#FBFBFA",
   dots: "#E3E1DD",
@@ -84,6 +94,9 @@ export function tokensToCssVars(): string {
     `--line-strong: ${color.dashed}`,
     `--accent: ${accent}`,
     `--accent-hover: ${accentHover}`,
+    `--failure-wash: ${failure.wash}`,
+    `--failure-ink: ${failure.ink}`,
+    `--failure-line: ${failure.line}`,
     `--dot: ${color.dots}`,
     `--border: ${color.border}`,
     `--ring-width: ${ring.width}px`,

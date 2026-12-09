@@ -55,6 +55,7 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
   const testRun = page.getByRole("button", { name: "Test run" });
   await expect(testRun).toBeEnabled();
   await testRun.click();
+  await page.getByRole("button", { name: "Retry step" }).click();
 
   const emailDecision = page.getByRole("group", { name: "Send email decision" });
   await expect(emailDecision).toBeVisible({ timeout: 20_000 });
