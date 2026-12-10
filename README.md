@@ -115,8 +115,6 @@ recorded as confirmed by you. Sending it back with a reason shows
 `Plan changed: … · you said …`. Route to a human still ends the run. The sample
 flow includes a send email step, so the pause is there without adding one.
 
-[DENYS: the paragraph above is the place to put this in your own words.]
-
 ## The assistant — honest at build time too
 
 The AI step is honest at run time. The same question applies earlier: when an
@@ -212,8 +210,6 @@ npm test
 Add `?still=5` to the URL to make the waiting state go still after 5 seconds instead of 60 — handy for recording.
 
 Open [`?state=plan-changed`](https://denys-workflow-canvas.vercel.app/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …` and a Before / After toggle. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan.
-
-[DENYS: say this in your own words if you want the plan change next to the rest of the story.]
 
 Built in my own time. Fake data throughout, no production code and nothing proprietary
 — just enough to feel the interaction.
