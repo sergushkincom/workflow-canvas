@@ -2,6 +2,8 @@
 
 A support-triage workflow builder. The canvas is at `/experiments/workflow-canvas`.
 
+Hosting is Cloudflare Pages at https://workflow-canvas.pages.dev. Static export only. Build command `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app URL stays up for now. No server code.
+
 ## Copy link
 
 Copy link writes the current canvas into the URL hash: the nodes, the edges between them, and the viewport (how far the canvas is scrolled). The payload is JSON, compressed with lz-string.

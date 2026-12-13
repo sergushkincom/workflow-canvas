@@ -30,7 +30,7 @@ node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON -
 
 New checks belong next to the module as `*.test.ts` and run under `npm test`. For a single file, pass that path to the same `node --test` command — keep `--experimental-strip-types` and `--import ./scripts/register-test-hooks.mjs` — instead of growing a second runner.
 
-`npm run test:e2e` runs the Playwright test against the canvas. It starts the app itself (`next dev` locally, `next start` when `CI` is set, so run `npm run build` first in CI).
+`npm run test:e2e` runs the Playwright test against the canvas. It starts the app itself (`next dev` locally, a static server for the `out` directory when `CI` is set, so run `npm run build` first in CI).
 
 For a narrower lint pass, ESLint can still target the files you changed:
 
@@ -41,6 +41,10 @@ npx eslint lib/experiments/workflow-canvas/**/*.ts
 ```
 
 CI (`.github/workflows/ci.yml`) installs with `npm ci`, then runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`.
+
+## Hosting
+
+Cloudflare Pages at https://workflow-canvas.pages.dev. Static export only: `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app deployment stays up for now. No server code: no API routes, middleware, server actions, Pages Functions, or `_worker.js`.
 
 ## Project overview
 
