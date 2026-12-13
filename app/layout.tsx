@@ -15,7 +15,7 @@ const description =
   "What an interface looks like when a system is honest about not knowing.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://denys-workflow-canvas.vercel.app"),
+  metadataBase: new URL("https://workflow-canvas.pages.dev"),
   title: "Workflow canvas",
   description,
   openGraph: {

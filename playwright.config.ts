@@ -18,7 +18,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
-    command: ci ? "npm run start" : "npm run dev",
+    command: ci ? "node scripts/serve-out.mjs" : "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !ci,
     timeout: 120_000,

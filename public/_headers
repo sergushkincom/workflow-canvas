@@ -1,0 +1,8 @@
+# The canvas is embedded on the portfolio. frame-ancestors allows that.
+# X-Frame-Options cannot name another site, so it is left unset.
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'self' https://sergushkin.com https://www.sergushkin.com https://design-engineer-site.vercel.app https://design-engineer-site-denysergushkin-2036s-projects.vercel.app https://design-engineer-site-git-main-denysergushkin-2036s-projects.vercel.app
