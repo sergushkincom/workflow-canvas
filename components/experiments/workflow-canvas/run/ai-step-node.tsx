@@ -39,6 +39,7 @@ type AiStepNodeProps = {
   runAgainDisabled?: boolean;
   onConfirm: (label: DecisionLabel, elapsedMs: number) => void;
   onEscalate: (elapsedMs: number) => void;
+  replayActive?: boolean;
 };
 
 type StillWait = {
@@ -74,6 +75,7 @@ export function AiStepNode({
   runAgainDisabled = false,
   onConfirm,
   onEscalate,
+  replayActive = false,
 }: AiStepNodeProps) {
   const awaiting = state === "awaiting";
   const running = state === "running";
@@ -113,6 +115,8 @@ export function AiStepNode({
   return (
     <div
       className={`flex w-full flex-col items-center ${dimmed ? "opacity-40" : ""}`}
+      data-replay-target={CLASSIFY_STEP_ID}
+      data-replay={replayActive ? "active" : undefined}
     >
       <NodeShell
         chip="AI step"
@@ -125,6 +129,7 @@ export function AiStepNode({
         dimmed={dimmed}
         running={running}
         runDurationMs={classifyStreamDurationMs()}
+        replayActive={replayActive}
         autonomy={autonomy}
       >
         <div

@@ -57,6 +57,7 @@ type ConditionNodeCardProps = {
   assistantMinimized?: boolean;
   assistantNarrow?: boolean;
   highlighted?: boolean;
+  replayActive?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
   onAssistantOpen?: () => void;
@@ -86,6 +87,7 @@ export function ConditionNodeCard({
   assistantMinimized = false,
   assistantNarrow = false,
   highlighted = false,
+  replayActive = false,
   diffKind,
   diffNote,
   onAssistantOpen,
@@ -118,6 +120,8 @@ export function ConditionNodeCard({
         exiting && "animate-node-out",
         skipped && "opacity-60",
       )}
+      data-replay-target={node.id}
+      data-replay={replayActive ? "active" : undefined}
     >
       <div
         className="relative min-w-0 max-w-full"
@@ -139,6 +143,7 @@ export function ConditionNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        replayActive={replayActive}
         diffKind={diffKind}
         diffNote={diffNote}
         autonomy="alone"

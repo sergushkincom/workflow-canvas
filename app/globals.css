@@ -454,6 +454,67 @@
   outline-offset: 2px;
 }
 
+/* The replay handle sits on the duration track. The thumb is the only
+   painted part of the range input; the segments underneath show the time. */
+.run-timeline-range {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  touch-action: none;
+}
+
+.run-timeline-range:focus {
+  outline: none;
+}
+
+.run-timeline-track:has(:focus-visible) {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.run-timeline-range::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+  border: none;
+}
+
+.run-timeline-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent);
+  cursor: grab;
+}
+
+.run-timeline-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+.run-timeline-range::-moz-range-track {
+  height: 100%;
+  background: transparent;
+  border: none;
+}
+
+.run-timeline-range::-moz-range-thumb {
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent);
+  cursor: grab;
+}
+
 [data-plan-diff="removed"] [data-node-title] {
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
@@ -542,5 +603,11 @@
   .animate-node-shake,
   .animate-error-card {
     animation: none;
+  }
+
+  .run-timeline-range,
+  .run-timeline-range::-webkit-slider-thumb,
+  .run-timeline-range::-moz-range-thumb {
+    transition: none;
   }
 }
