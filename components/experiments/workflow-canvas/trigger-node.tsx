@@ -38,6 +38,7 @@ type TriggerNodeCardProps = {
   onRunAgain?: () => void;
   runAgainDisabled?: boolean;
   highlighted?: boolean;
+  replayActive?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
   onChooseTrigger?: () => void;
@@ -60,6 +61,7 @@ export function TriggerNodeCard({
   onRunAgain,
   runAgainDisabled = false,
   highlighted = false,
+  replayActive = false,
   diffKind,
   diffNote,
   onChooseTrigger,
@@ -70,7 +72,11 @@ export function TriggerNodeCard({
   const titleRef = useRef<NodeTitleHandle>(null);
 
   return (
-    <div className="flex w-full flex-col items-center">
+    <div
+      className="flex w-full flex-col items-center"
+      data-replay-target="trigger"
+      data-replay={replayActive ? "active" : undefined}
+    >
       <NodeShell
         chip="Trigger"
         tintKey="trigger"
@@ -87,6 +93,7 @@ export function TriggerNodeCard({
         running={runState === "running"}
         runDurationMs={runDurationMs}
         highlighted={highlighted}
+        replayActive={replayActive}
         diffKind={diffKind}
         diffNote={diffNote}
         autonomy="alone"

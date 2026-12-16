@@ -14,14 +14,23 @@ import {
 type StepErrorCardProps = {
   message: string;
   onRetry: () => void;
+  /** Focus the retry button when the card first appears. */
+  autoFocus?: boolean;
 };
 
-export function StepErrorCard({ message, onRetry }: StepErrorCardProps) {
+export function StepErrorCard({
+  message,
+  onRetry,
+  autoFocus = true,
+}: StepErrorCardProps) {
   const messageId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -30,7 +39,7 @@ export function StepErrorCard({ message, onRetry }: StepErrorCardProps) {
       block: "nearest",
     });
     buttonRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [autoFocus]);
 
   return (
     <div

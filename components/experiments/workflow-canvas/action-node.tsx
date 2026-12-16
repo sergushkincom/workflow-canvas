@@ -65,6 +65,7 @@ type ActionNodeCardProps = {
   dispatch: (action: FlowAction) => void;
   readOnly?: boolean;
   highlighted?: boolean;
+  replayActive?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
   runState?: NodeRunState;
@@ -80,6 +81,8 @@ type ActionNodeCardProps = {
   onRouteToHuman?: (elapsedMs: number) => void;
   failureMessage?: string;
   onRetry?: () => void;
+  /** When false, reopening the error during replay does not steal focus. */
+  failureAutoFocus?: boolean;
 };
 
 export function ActionNodeCard({
@@ -91,6 +94,7 @@ export function ActionNodeCard({
   dispatch,
   readOnly = false,
   highlighted = false,
+  replayActive = false,
   diffKind,
   diffNote,
   runState,
@@ -106,6 +110,7 @@ export function ActionNodeCard({
   onRouteToHuman,
   failureMessage,
   onRetry,
+  failureAutoFocus = true,
 }: ActionNodeCardProps) {
   const definition = getNodeType(node.nodeTypeId);
   const tintKey: TypeTintKey = definition?.tint ?? "neutral";
@@ -139,6 +144,8 @@ export function ActionNodeCard({
   return (
     <div
       data-step-id={node.id}
+      data-replay-target={node.id}
+      data-replay={replayActive ? "active" : undefined}
       className={cn(
         "flex w-full flex-col items-center",
         entering && "animate-node-in",
@@ -164,6 +171,7 @@ export function ActionNodeCard({
         }
         readOnly={readOnly}
         highlighted={highlighted}
+        replayActive={replayActive}
         diffKind={diffKind}
         diffNote={diffNote}
         running={running}
@@ -287,7 +295,11 @@ export function ActionNodeCard({
         />
       </NodeShell>
       {failed && failureMessage && onRetry ? (
-        <StepErrorCard message={failureMessage} onRetry={onRetry} />
+        <StepErrorCard
+          message={failureMessage}
+          onRetry={onRetry}
+          autoFocus={failureAutoFocus}
+        />
       ) : null}
       </div>
     </div>

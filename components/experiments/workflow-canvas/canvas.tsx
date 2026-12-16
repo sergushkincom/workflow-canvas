@@ -113,6 +113,11 @@ import {
 } from "@/lib/experiments/workflow-canvas/plan-change";
 import { edgeFlowForTarget } from "@/lib/experiments/workflow-canvas/edge-flow";
 import {
+  buildRunTimeline,
+  replayMoment,
+} from "@/lib/experiments/workflow-canvas/run-timeline";
+import { RunTimeline } from "./run-timeline";
+import {
   AI_THINK_DELAY_MS,
   RESULT_CARD_DELAY_MS,
   STREAM_CHAR_MS,
@@ -551,7 +556,12 @@ export function WorkflowCanvas({
   const [toast, setToast] = useState<{ id: number; message: string } | null>(
     null,
   );
+  const [scrub, setScrub] = useState<{ key: string; ms: number | null }>({
+    key: "",
+    ms: null,
+  });
   const canvasRef = useRef<HTMLDivElement>(null);
+  const scrubKind = useRef<"pointer" | "key">("key");
   const [dragTypeId, setDragTypeId] = useState<string | null>(null);
   const [overDropId, setOverDropId] = useState<string | null>(null);
   const recentNodes = useRecentNodeTypes();
@@ -710,6 +720,59 @@ export function WorkflowCanvas({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [state.selectedId, exitingId, editingLocked, run.phase, assistantId]);
+
+  const timeline = buildRunTimeline(state.flow, run);
+  const timelineKey = timeline
+    ? `${run.phase}:${timeline.segments
+        .map((segment) => `${segment.id}:${segment.durationMs}`)
+        .join("|")}`
+    : "";
+  if (scrub.key !== timelineKey) {
+    setScrub({ key: timelineKey, ms: null });
+  }
+  const scrubMs = scrub.key === timelineKey ? scrub.ms : null;
+  const moment =
+    timeline && scrubMs != null && scrubMs < timeline.totalMs
+      ? replayMoment(state.flow, run, timeline, scrubMs)
+      : null;
+  const replayId = moment?.activeId ?? null;
+
+  useEffect(() => {
+    if (!replayId) {
+      return;
+    }
+    const target = canvasRef.current?.querySelector(
+      `[data-replay-target="${CSS.escape(replayId)}"]`,
+    );
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+    const reduced = prefersReducedMotion();
+    target.scrollIntoView({
+      behavior:
+        reduced || scrubKind.current === "pointer" ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }, [replayId]);
+
+  function presented(id: string) {
+    if (!moment) {
+      return {
+        runState: run.nodeStates[id],
+        output: run.outputs[id],
+        elapsedMs: run.elapsed[id],
+        startedAt: startedAt[id] ?? null,
+        replayActive: false,
+      };
+    }
+    return {
+      runState: moment.nodeStates[id] ?? ("pending" as const),
+      output: moment.outputs[id],
+      elapsedMs: moment.elapsed[id],
+      startedAt: null,
+      replayActive: moment.activeId === id,
+    };
+  }
 
   async function onCopyLink() {
     const scroller = canvasRef.current;
@@ -906,7 +969,7 @@ export function WorkflowCanvas({
     };
   }
 
-  const classifyState = run.nodeStates[CLASSIFY_STEP_ID];
+  const classifyState = presented(CLASSIFY_STEP_ID).runState;
   const showClassify = classifyState !== "skipped";
   const planMarks = reviewingPlan ? planDiffs(planView) : [];
 
@@ -1047,12 +1110,13 @@ export function WorkflowCanvas({
               onSelect={() => commitEdit({ type: "select", id: "trigger" })}
               dispatch={commitEdit}
               readOnly={editingLocked}
-              runState={run.nodeStates.trigger}
-              output={run.outputs.trigger}
-              elapsedMs={run.elapsed.trigger}
-              startedAt={startedAt.trigger ?? null}
+              runState={presented("trigger").runState}
+              output={presented("trigger").output}
+              elapsedMs={presented("trigger").elapsedMs}
+              startedAt={presented("trigger").startedAt}
+              replayActive={presented("trigger").replayActive}
               runDurationMs={TRIGGER_MS}
-              {...staleFooter("trigger")}
+              {...(moment ? {} : staleFooter("trigger"))}
               highlighted={highlightIds.includes(state.flow.trigger.id)}
               diffKind={planMark(state.flow.trigger.id)?.kind}
               diffNote={planMark(state.flow.trigger.id)?.note}
@@ -1079,7 +1143,7 @@ export function WorkflowCanvas({
                     dropId={`insert-${index}`}
                     insertIndex={index}
                     insertion={overDropId === `insert-${index}`}
-                    flow={edgeFlowForTarget(run.nodeStates[node.id])}
+                    flow={edgeFlowForTarget(presented(node.id).runState)}
                     draw={enteringId === node.id}
                     short={reviewingPlan}
                   />
@@ -1104,12 +1168,13 @@ export function WorkflowCanvas({
                         dispatch={commitEdit}
                         readOnly={editingLocked}
                         hideEditChrome={hideEditChrome}
-                        runState={run.nodeStates[node.id]}
-                        output={run.outputs[node.id]}
-                        elapsedMs={run.elapsed[node.id]}
-                        startedAt={startedAt[node.id] ?? null}
+                        runState={presented(node.id).runState}
+                        output={presented(node.id).output}
+                        elapsedMs={presented(node.id).elapsedMs}
+                        startedAt={presented(node.id).startedAt}
+                        replayActive={presented(node.id).replayActive}
                         runDurationMs={CONDITION_MS}
-                        {...staleFooter(node.id)}
+                        {...(moment ? {} : staleFooter(node.id))}
                         assistantEnabled={assistantEnabled}
                         assistantOpen={assistantId === node.id}
                         assistantMinimized={
@@ -1148,12 +1213,13 @@ export function WorkflowCanvas({
                       highlighted={highlightIds.includes(node.id)}
                       diffKind={planMark(node.id)?.kind}
                       diffNote={planMark(node.id)?.note}
-                      runState={run.nodeStates[node.id]}
-                      output={run.outputs[node.id]}
-                      elapsedMs={run.elapsed[node.id]}
-                      startedAt={startedAt[node.id] ?? null}
+                      runState={presented(node.id).runState}
+                      output={presented(node.id).output}
+                      elapsedMs={presented(node.id).elapsedMs}
+                      startedAt={presented(node.id).startedAt}
+                      replayActive={presented(node.id).replayActive}
                       runDurationMs={ACTION_MS}
-                      {...staleFooter(node.id)}
+                      {...(moment ? {} : staleFooter(node.id))}
                       onApprove={(elapsedMs) =>
                         dispatchRun({
                           type: "approveStep",
@@ -1179,10 +1245,12 @@ export function WorkflowCanvas({
                         })
                       }
                       failureMessage={
-                        run.failure?.id === node.id
+                        run.failure?.id === node.id &&
+                        (!moment || moment.nodeStates[node.id] === "failed")
                           ? run.failure.message
                           : undefined
                       }
+                      failureAutoFocus={scrubMs == null}
                       onRetry={
                         run.failure?.id === node.id
                           ? () => retryFailedStep(node.id)
@@ -1221,17 +1289,24 @@ export function WorkflowCanvas({
                   dropId="insert-before-ai"
                   insertIndex={state.flow.steps.length}
                   insertion={overDropId === "insert-before-ai"}
-                  flow={edgeFlowForTarget(classifyState)}
+                  flow={edgeFlowForTarget(presented(CLASSIFY_STEP_ID).runState)}
                 />
                 <AiStepNode
-                  state={classifyState ?? "pending"}
+                  state={presented(CLASSIFY_STEP_ID).runState ?? "pending"}
                   autonomy={classifyAutonomy}
                   askBelow={askBelow}
-                  streamedText={run.streamedText}
-                  output={run.outputs[CLASSIFY_STEP_ID]}
-                  elapsedMs={run.elapsed[CLASSIFY_STEP_ID]}
-                  startedAt={startedAt[CLASSIFY_STEP_ID] ?? null}
-                  {...staleFooter(CLASSIFY_STEP_ID)}
+                  streamedText={
+                    moment &&
+                    (moment.nodeStates[CLASSIFY_STEP_ID] ?? "pending") ===
+                      "pending"
+                      ? ""
+                      : run.streamedText
+                  }
+                  output={presented(CLASSIFY_STEP_ID).output}
+                  elapsedMs={presented(CLASSIFY_STEP_ID).elapsedMs}
+                  startedAt={presented(CLASSIFY_STEP_ID).startedAt}
+                  replayActive={presented(CLASSIFY_STEP_ID).replayActive}
+                  {...(moment ? {} : staleFooter(CLASSIFY_STEP_ID))}
                   onConfirm={(label: DecisionLabel, elapsedMs: number) =>
                     dispatchRun({ type: "confirm", label, elapsedMs })
                   }
@@ -1242,7 +1317,7 @@ export function WorkflowCanvas({
               </>
             ) : null}
 
-            {run.phase === "done" && run.resultText ? (
+            {!moment && run.phase === "done" && run.resultText ? (
               <div ref={resultRef} className="w-full min-w-0 max-w-full">
                 <ResultCard text={run.resultText} note={staleNote} />
               </div>
@@ -1334,6 +1409,16 @@ export function WorkflowCanvas({
             </div>
           ) : null}
         </div>
+        {timeline ? (
+          <RunTimeline
+            timeline={timeline}
+            timeMs={scrubMs ?? timeline.totalMs}
+            onInteract={(kind) => {
+              scrubKind.current = kind;
+            }}
+            onTime={(ms) => setScrub({ key: timelineKey, ms })}
+          />
+        ) : null}
         {phone && !reviewingPlan ? (
           <EditorActionBar
             onOpenPalette={() => setPaletteOpen(true)}

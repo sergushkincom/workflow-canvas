@@ -45,6 +45,8 @@ type NodeShellProps = {
   running?: boolean;
   runDurationMs?: number;
   highlighted?: boolean;
+  /** Accent ring while the run timeline is parked on this step. */
+  replayActive?: boolean;
   failed?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
@@ -67,6 +69,7 @@ export function NodeShell({
   running = false,
   runDurationMs,
   highlighted = false,
+  replayActive = false,
   failed = false,
   diffKind,
   diffNote,
@@ -93,9 +96,12 @@ export function NodeShell({
         width,
         maxWidth: "100%",
         gap: 6,
-        outline: highlighted && !diff ? `2px solid ${accent}` : undefined,
-        outlineOffset: highlighted && !diff ? 3 : undefined,
-        borderRadius: highlighted && !diff ? 14 : undefined,
+        outline:
+          replayActive || (highlighted && !diff)
+            ? `2px solid ${accent}`
+            : undefined,
+        outlineOffset: replayActive || (highlighted && !diff) ? 3 : undefined,
+        borderRadius: replayActive || (highlighted && !diff) ? 14 : undefined,
       }}
     >
       <span className="flex w-full items-center justify-between gap-2">
