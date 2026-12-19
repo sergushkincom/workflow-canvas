@@ -40,7 +40,7 @@ npx eslint components/experiments/workflow-canvas/**/*.tsx
 npx eslint lib/experiments/workflow-canvas/**/*.ts
 ```
 
-CI (`.github/workflows/ci.yml`) installs with `npm ci`, then runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`.
+CI (`.github/workflows/ci.yml`) installs with `npm ci`, then runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`. A separate `cost-guard` workflow (`.github/workflows/cost-guard.yml`) fails the pull request if `middleware.ts` or `proxy.ts` appears, if a route sets `force-dynamic`, or if Next image optimization is left on.
 
 ## Hosting
 
