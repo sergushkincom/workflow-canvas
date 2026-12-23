@@ -2,7 +2,7 @@
 
 A support-triage workflow builder. The canvas is at `/experiments/workflow-canvas`, and `/` opens the same screen.
 
-Hosting is Cloudflare Pages at https://workflow-canvas.pages.dev. Static export only. Build command `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app URL stays up for now. No server code.
+Hosting is Cloudflare Pages at https://workflow.sergushkin.dev. Static export only. Build command `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app URL stays up for now. No server code.
 
 ## Copy link
 

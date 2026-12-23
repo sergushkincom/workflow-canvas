@@ -1,20 +1,20 @@
 [![CI](https://github.com/sergushkincom/workflow-canvas/actions/workflows/ci.yml/badge.svg)](https://github.com/sergushkincom/workflow-canvas/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/github/license/sergushkincom/workflow-canvas)](https://github.com/sergushkincom/workflow-canvas/blob/main/LICENSE)
-[![Live](https://img.shields.io/badge/Live-demo-0E8A16)](https://workflow-canvas.pages.dev/experiments/workflow-canvas)
+[![Live](https://img.shields.io/badge/Live-demo-0E8A16)](https://workflow.sergushkin.dev/experiments/workflow-canvas)
 
 # Workflow canvas
 
 **TL;DR.** A support-triage workflow builder. A trigger and condition steps on a canvas,
 then a Test run against one sample ticket. The AI step reaches 62% confidence, states
 what it is unsure about, and waits for a person — it doesn't count down or auto-confirm.
-[Live demo →](https://workflow-canvas.pages.dev/experiments/workflow-canvas)
+[Live demo →](https://workflow.sergushkin.dev/experiments/workflow-canvas)
 
 ![Demo, 13 s loop: a test run reaches the AI step, which stops at 62% confidence, says why, and waits until a person confirms Billing dispute](docs/demo.webp)
 
 **The question:** what does an interface look like when a system is honest about
 not knowing, and hands the decision back to a person?
 
-[Live demo →](https://workflow-canvas.pages.dev/experiments/workflow-canvas)
+[Live demo →](https://workflow.sergushkin.dev/experiments/workflow-canvas)
 
 ![The canvas: a trigger and a condition step, with an incomplete marker in the node footer](./preview-build.png)
 
@@ -209,7 +209,7 @@ npm test
 
 Add `?still=5` to the URL to make the waiting state go still after 5 seconds instead of 60 — handy for recording.
 
-Open [`?state=plan-changed`](https://workflow-canvas.pages.dev/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …` and a Before / After toggle. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan.
+Open [`?state=plan-changed`](https://workflow.sergushkin.dev/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …` and a Before / After toggle. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan.
 
 Built in my own time. Fake data throughout, no production code and nothing proprietary
 — just enough to feel the interaction.

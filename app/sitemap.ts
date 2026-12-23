@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const origin = "https://workflow-canvas.pages.dev";
+const origin = "https://workflow.sergushkin.dev";
 
 export const dynamic = "force-static";
 
