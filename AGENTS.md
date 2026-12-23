@@ -44,7 +44,7 @@ CI (`.github/workflows/ci.yml`) installs with `npm ci`, then runs `npm run typec
 
 ## Hosting
 
-Cloudflare Pages at https://workflow-canvas.pages.dev. Static export only: `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app deployment stays up for now. No server code: no API routes, middleware, server actions, Pages Functions, or `_worker.js`.
+Cloudflare Pages at https://workflow.sergushkin.dev. Static export only: `npm run build`, output directory `out`. The old https://denys-workflow-canvas.vercel.app deployment stays up for now. No server code: no API routes, middleware, server actions, Pages Functions, or `_worker.js`.
 
 ## Project overview
 
