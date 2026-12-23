@@ -17,7 +17,16 @@ test("a test run stops at send email, then a retry continues", async ({
   const cardBox = await error.boundingBox();
   expect(nodeBox).not.toBeNull();
   expect(cardBox).not.toBeNull();
-  expect(cardBox!.x).toBeGreaterThan(nodeBox!.x + nodeBox!.width - 1);
+  expect(cardBox!.y).toBeGreaterThanOrEqual(nodeBox!.y + nodeBox!.height - 1);
+  const minimap = page.locator("[data-canvas-minimap]");
+  const minimapBox = await minimap.boundingBox();
+  expect(minimapBox).not.toBeNull();
+  const overlapsMinimap =
+    cardBox!.x < minimapBox!.x + minimapBox!.width &&
+    cardBox!.x + cardBox!.width > minimapBox!.x &&
+    cardBox!.y < minimapBox!.y + minimapBox!.height &&
+    cardBox!.y + cardBox!.height > minimapBox!.y;
+  expect(overlapsMinimap).toBe(false);
 
   await error.getByRole("button", { name: "Retry step" }).click();
   await expect(error).toHaveCount(0);
