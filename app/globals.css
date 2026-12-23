@@ -113,6 +113,19 @@
   min-width: 0;
 }
 
+/* Leave a gutter for the minimap so a side error card and the last
+   steps can sit clear of the overlay. */
+[data-workflow-canvas] {
+  scroll-padding-bottom: 11.5rem;
+}
+
+@media (min-width: 768px) {
+  .canvas-flow {
+    max-width: calc(48rem + 11rem);
+    padding-right: 11rem;
+  }
+}
+
 .canvas-flow > * {
   min-width: 0;
   max-width: 100%;
@@ -404,8 +417,8 @@
   animation: error-card-in 180ms ease-out;
 }
 
-/* Beside the step when the column has room. Otherwise it stacks under it
-   so a phone does not grow a sideways scroll. */
+/* The minimap sits on the right, so the stop card stays under the step
+   instead of covering the retry button. */
 .step-error-anchor {
   position: relative;
 }
@@ -413,17 +426,6 @@
 .step-error-card {
   width: 100%;
   margin-top: 12px;
-}
-
-@media (min-width: 1280px) {
-  .step-error-card {
-    position: absolute;
-    top: 28px;
-    left: calc(100% + 12px);
-    width: 280px;
-    margin-top: 0;
-    z-index: 20;
-  }
 }
 
 /* One focus ring: 2px solid accent. Unlayered so it wins over utility shadows. */
@@ -608,6 +610,10 @@
   .run-timeline-range,
   .run-timeline-range::-webkit-slider-thumb,
   .run-timeline-range::-moz-range-thumb {
+    transition: none;
+  }
+
+  [data-canvas-content] {
     transition: none;
   }
 }

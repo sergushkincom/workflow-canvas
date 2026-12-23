@@ -40,7 +40,9 @@ import { useBuildSession } from "./build-session";
 import { PlanChangeBanner } from "./plan-change-banner";
 import { ConditionNodeCard } from "./condition-node";
 import { Connector } from "./connector";
+import { CanvasMinimap, type MinimapNode } from "./canvas-minimap";
 import { NodePalette, PaletteCardPreview } from "./node-palette";
+import { useCanvasView } from "./use-canvas-view";
 import { useMediaQuery } from "./use-media-query";
 import { useRecentNodeTypes } from "./use-recent-nodes";
 import { AiStepNode } from "./run/ai-step-node";
@@ -136,6 +138,8 @@ import {
   isActionNode,
   isConditionNode,
   stepCount,
+  stepDisplayName,
+  triggerDisplayName,
 } from "@/lib/experiments/workflow-canvas/types";
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -561,6 +565,14 @@ export function WorkflowCanvas({
     ms: null,
   });
   const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasContentRef = useRef<HTMLDivElement>(null);
+  const canvasView = useCanvasView(canvasRef, canvasContentRef);
+  const {
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    fitToView,
+  } = canvasView;
   const scrubKind = useRef<"pointer" | "key">("key");
   const [dragTypeId, setDragTypeId] = useState<string | null>(null);
   const [overDropId, setOverDropId] = useState<string | null>(null);
@@ -720,6 +732,36 @@ export function WorkflowCanvas({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [state.selectedId, exitingId, editingLocked, run.phase, assistantId]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        zoomIn();
+        return;
+      }
+      if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        zoomOut();
+        return;
+      }
+      if (event.key === "0") {
+        event.preventDefault();
+        resetZoom();
+        return;
+      }
+      if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        fitToView();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fitToView, resetZoom, zoomIn, zoomOut]);
 
   const timeline = buildRunTimeline(state.flow, run);
   const timelineKey = timeline
@@ -991,6 +1033,40 @@ export function WorkflowCanvas({
   }
   const classifyAutonomy = autonomyFor(askBelow);
   const dragPreview = dragTypeId ? getNodeType(dragTypeId) : undefined;
+  const activeMinimapId =
+    replayId ??
+    run.failure?.id ??
+    runningId(run) ??
+    Object.entries(run.nodeStates).find(([, nodeState]) => nodeState === "awaiting")?.[0] ??
+    null;
+  const minimapNodes: MinimapNode[] = [];
+  for (const box of canvasView.view.nodes) {
+    if (box.id === "trigger") {
+      minimapNodes.push({
+        ...box,
+        label: triggerDisplayName(state.flow.trigger),
+        kind: "trigger",
+      });
+      continue;
+    }
+    if (box.id === CLASSIFY_STEP_ID) {
+      minimapNodes.push({
+        ...box,
+        label: "Classify intent",
+        kind: "aiStep",
+      });
+      continue;
+    }
+    const step = state.flow.steps.find((node) => node.id === box.id);
+    if (!step) {
+      continue;
+    }
+    minimapNodes.push({
+      ...box,
+      label: stepDisplayName(step),
+      kind: isConditionNode(step) ? "condition" : "neutral",
+    });
+  }
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -1062,12 +1138,17 @@ export function WorkflowCanvas({
         <div
           ref={canvasRef}
           data-workflow-canvas=""
+          data-canvas-zoom={canvasView.zoom}
           className="canvas-dots absolute inset-0 overflow-x-auto overflow-y-auto"
           onClick={(event) => {
             if (editingLocked) {
               return;
             }
-            if (event.target === event.currentTarget) {
+            if (
+              event.target === event.currentTarget ||
+              (event.target instanceof HTMLElement &&
+                event.target.hasAttribute("data-canvas-sizer"))
+            ) {
               commitEdit({ type: "select", id: null });
             }
           }}
@@ -1081,12 +1162,40 @@ export function WorkflowCanvas({
             </p>
           ) : null}
           <div
+            data-canvas-sizer=""
+            className="relative"
+            style={{
+              width: canvasView.view.viewWidth
+                ? canvasView.sizer.width
+                : "100%",
+              height: canvasView.view.viewHeight
+                ? canvasView.sizer.height
+                : "100%",
+              minHeight: "100%",
+            }}
+          >
+          <div
+            ref={canvasContentRef}
+            data-canvas-content=""
+            style={{
+              width: canvasView.view.viewWidth || "100%",
+              minHeight: canvasView.view.viewHeight
+                ? canvasView.view.viewHeight / canvasView.zoom
+                : "100%",
+              transform: `scale(${canvasView.zoom})`,
+              transformOrigin: "top left",
+              position: canvasView.view.viewWidth ? "absolute" : "relative",
+              left: canvasView.offsetX,
+              top: 0,
+            }}
+          >
+          <div
             role="listbox"
             aria-label="Workflow steps"
             className={
               reviewingPlan
-                ? "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-4 pb-8 md:px-4"
-                : "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-6 pb-28 md:px-4"
+                ? "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-4 pb-36 md:px-4"
+                : "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-6 pb-44 md:px-4"
             }
             onClick={(event) => {
               if (editingLocked) {
@@ -1333,7 +1442,24 @@ export function WorkflowCanvas({
               />
             ) : null}
           </div>
+          </div>
+          </div>
         </div>
+          <CanvasMinimap
+            nodes={minimapNodes}
+            metrics={canvasView.view}
+            activeId={
+              run.phase === "idle" && !replayId ? null : activeMinimapId
+            }
+            compact={phone}
+            raised={Boolean(changeSummary)}
+            onZoomIn={canvasView.zoomIn}
+            onZoomOut={canvasView.zoomOut}
+            onResetZoom={canvasView.resetZoom}
+            onFit={canvasView.fitToView}
+            onPanToNode={canvasView.panToNode}
+            onPanToWorld={canvasView.panToWorld}
+          />
           {helperOpen && !frozen ? (
             <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex justify-end">
               <div className="pointer-events-auto">

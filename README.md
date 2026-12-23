@@ -91,7 +91,7 @@ see "What the comments changed" below.
 
 ## Deliberately not built
 
-Zoom · minimap · true If/Else branching with two outgoing paths · multiple triggers ·
+True If/Else branching with two outgoing paths · multiple triggers ·
 persistence · real model calls · dark mode · a properties panel.
 
 Each of those is a real feature. None of them helps answer the question above, and the
