@@ -160,11 +160,11 @@ test("start from scratch opens an empty editable canvas", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Untitled workflow" }),
   ).toBeVisible();
-  await expect(page.getByText("1 step", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 steps", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Add step" }).click();
   await page.getByRole("button", { name: "Condition (If / Else)" }).click();
-  await expect(page.getByText("2 steps · 1 incomplete")).toBeVisible();
+  await expect(page.getByText("3 steps · 1 incomplete")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test run" })).toBeDisabled();
 });
 
@@ -249,7 +249,7 @@ async function expectPickerFits(page: Page) {
   expect(descriptionBox.x + descriptionBox.width).toBeLessThanOrEqual(
     dialogBox.x + dialogBox.width + 1,
   );
-  const chip = dialog.getByText("AI step", { exact: true }).first();
+  const chip = dialog.getByText("AI", { exact: true }).first();
   const chipBox = await box(chip);
   expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(
     dialogBox.x + dialogBox.width + 1,

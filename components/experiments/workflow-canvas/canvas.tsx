@@ -1115,7 +1115,7 @@ export function WorkflowCanvas({
                   session.dismissNudge();
                 }
           }
-          stepCount={stepCount(state.flow)}
+          stepCount={stepCount(state.flow, showClassify)}
           incompleteCount={incomplete}
           runPhase={run.phase}
           totalMs={run.totalMs}

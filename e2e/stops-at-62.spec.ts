@@ -20,12 +20,12 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
     page.getByRole("heading", { name: "Support triage" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Test run" })).toBeEnabled();
-  await expect(page.getByText("3 steps", { exact: true })).toBeVisible();
+  await expect(page.getByText("4 steps", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Add step" }).click();
   await page.getByRole("button", { name: "Condition (If / Else)" }).click();
 
-  await expect(page.getByText("4 steps · 1 incomplete")).toBeVisible();
+  await expect(page.getByText("5 steps · 1 incomplete")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test run" })).toBeDisabled();
 
   await pickOption(
@@ -51,7 +51,7 @@ test("builds a flow, runs it, and stops at 62% until a person decides", async ({
     "Email",
   );
 
-  await expect(page.getByText("4 steps", { exact: true })).toBeVisible();
+  await expect(page.getByText("5 steps", { exact: true })).toBeVisible();
   const testRun = page.getByRole("button", { name: "Test run" });
   await expect(testRun).toBeEnabled();
   await testRun.click();

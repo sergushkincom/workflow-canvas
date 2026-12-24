@@ -65,6 +65,9 @@ accent says what the system is *doing* — selection, focus, progress, uncertain
 Neither borrows from the other. By the twelfth node type, a palette that codes both
 has stopped meaning anything.
 
+Each type label reads at 4.5:1 or better on its own tint, and so does the quiet grey
+text. A test holds the tokens to that.
+
 **2. The conjunction belongs to the node, not the row.**
 Letting people mix `and` / `or` inside one flat list produces logic whose meaning
 depends on precedence rules nobody can see. Set once per node, the logic a user reads
