@@ -253,7 +253,7 @@ function HomeCanvas({
           <StarterCards onOpen={onOpenTemplate} />
           <button
             type="button"
-            className={`text-[13px] font-medium underline-offset-2 hover:underline ${focusRing}`}
+            className={`relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] text-[13px] font-medium underline-offset-2 hover:underline ${focusRing}`}
             style={{ color: color.ink }}
             onClick={onOpenTemplates}
           >
