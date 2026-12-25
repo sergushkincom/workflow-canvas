@@ -12,15 +12,23 @@ test("a test run stops at send email, then a retry continues", async ({
   await expect(page.locator("[data-edge-flow=halted]")).toHaveCount(1);
   await expect(page.getByText("Step stopped", { exact: true })).toBeVisible();
 
-  const node = page.locator("[data-step-id=seed-email] .node-card");
-  const nodeBox = await node.boundingBox();
-  const cardBox = await error.boundingBox();
-  expect(nodeBox).not.toBeNull();
-  expect(cardBox).not.toBeNull();
+  // The canvas is still scrolling to the stopped step, so all three boxes have
+  // to come from the same frame.
+  const { nodeBox, cardBox, minimapBox } = await page.evaluate(() => {
+    const box = (selector: string) =>
+      document.querySelector(selector)?.getBoundingClientRect().toJSON() as
+        | DOMRect
+        | undefined;
+    return {
+      nodeBox: box("[data-step-id=seed-email] .node-card"),
+      cardBox: box('[role=group][aria-label="Step error"]'),
+      minimapBox: box("[data-canvas-minimap]"),
+    };
+  });
+  expect(nodeBox).toBeDefined();
+  expect(cardBox).toBeDefined();
+  expect(minimapBox).toBeDefined();
   expect(cardBox!.y).toBeGreaterThanOrEqual(nodeBox!.y + nodeBox!.height - 1);
-  const minimap = page.locator("[data-canvas-minimap]");
-  const minimapBox = await minimap.boundingBox();
-  expect(minimapBox).not.toBeNull();
   const overlapsMinimap =
     cardBox!.x < minimapBox!.x + minimapBox!.width &&
     cardBox!.x + cardBox!.width > minimapBox!.x &&

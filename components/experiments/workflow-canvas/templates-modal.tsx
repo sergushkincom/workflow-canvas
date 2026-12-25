@@ -512,7 +512,7 @@ function FlowPreview({
 }) {
   return (
     <span
-      className="flex h-14 items-center justify-center gap-1.5 rounded-[8px] max-lg:h-auto max-lg:min-h-14 max-lg:flex-wrap max-lg:content-center max-lg:px-1 max-lg:py-2"
+      className="flex min-h-14 flex-wrap content-center items-center justify-center gap-1.5 rounded-[8px] px-1 py-2"
       style={{
         backgroundColor: "var(--page)",
         backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
@@ -530,7 +530,7 @@ function FlowPreview({
               />
             ) : null}
             <span
-              className="flex h-[26px] items-center rounded-[6px] px-2 text-[11px] font-semibold tracking-[0.04em] uppercase max-lg:shrink-0 max-lg:whitespace-nowrap"
+              className="flex h-[26px] items-center rounded-[6px] px-2 text-[11px] font-semibold tracking-[0.04em] whitespace-nowrap uppercase shrink-0"
               style={{ background: tint.tint, color: tint.ink }}
             >
               {PREVIEW_LABEL[kind]}
