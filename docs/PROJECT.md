@@ -16,8 +16,6 @@ Send email, Update ticket field, Assign to queue, and Draft reply ask you before
 
 In a test run, a step that asks you pauses. Approve records the result as confirmed by you. Send it back with a reason and the result reads `Plan changed: … · you said …`. Route to a human still ends the run. The seeded demo includes a Send email step so that pause is part of the sample ticket.
 
-[DENYS: this section is the short description. Rewrite it if you want it in your own words.]
-
 ## Step count
 
 The top bar and the template cards count the steps the canvas draws: the trigger, the flow's steps, and the "Classify intent" step that closes every flow. When a plan or a stopped run leaves that last step out, the top bar leaves it out too.
@@ -29,5 +27,3 @@ Below 768px the template picker is a sheet beside the sidebar, above the site fo
 ## Plan change
 
 `?state=plan-changed` opens the canvas on a revised plan. The caption reads `Plan changed: …`. Changed, added, and removed steps are marked, and Before / After switches the two plans. `&compare=before` opens the earlier one. “See a plan change” in the template picker and on the canvas goes to the same place.
-
-[DENYS: rewrite this if you want it shorter.]
