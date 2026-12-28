@@ -22,4 +22,4 @@ Below 768px the template picker is a sheet beside the sidebar, above the site fo
 
 ## Plan change
 
-`?state=plan-changed` opens the canvas on a revised plan. The caption reads `Plan changed: …`. Changed, added, and removed steps are marked, and Before / After switches the two plans. `&compare=before` opens the earlier one. “See a plan change” in the template picker and on the canvas goes to the same place.
+`?state=plan-changed` opens the canvas on a revised plan. The caption reads `Plan changed: …`. Changed, added, and removed steps are marked. Before / After, the slider between them, and Play change rebuild the plan: a changed condition rewrites, a removed step shrinks and fades, an added step grows in, and the connectors redraw. `&compare=before` opens the earlier plan. `&progress=` parks the slider between 0 and 1. With reduced motion the switch stays instant. “See a plan change” in the template picker and on the canvas goes to the same place.

@@ -26,7 +26,28 @@ export const PLAN_CHANGED_NOTE = "Was lifetime value over 5,000";
 
 export type PlanView = "before" | "after";
 
+/** Banner state while the slider is between the two plans. */
+export type PlanBannerView = PlanView | "changing";
+
 export type PlanDiffKind = "added" | "removed" | "changed";
+
+/** How far the rebuild has gone. 0 is the earlier plan, 1 is the revised one. */
+export type PlanMorph = {
+  progress: number;
+  rewrite: number;
+  added: number;
+  removed: number;
+  settle: number;
+  marks: boolean;
+};
+
+const REWRITE_START = 0.04;
+const REWRITE_END = 0.32;
+const REMOVE_START = 0.26;
+const REMOVE_END = 0.62;
+const ADD_START = 0.32;
+const ADD_END = 0.74;
+const SETTLE_START = 0.76;
 
 export type PlanDiff = {
   id: string;
@@ -52,6 +73,85 @@ export function readPlanView(value: string | null): PlanView {
   return value === "before" ? "before" : "after";
 }
 
+export function clampPlanProgress(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 1;
+  }
+  return Math.min(1, Math.max(0, value));
+}
+
+export function readPlanProgress(
+  compare: string | null,
+  progress: string | null,
+): number {
+  if (progress != null && progress !== "") {
+    const parsed = Number(progress);
+    if (Number.isFinite(parsed)) {
+      return clampPlanProgress(parsed);
+    }
+  }
+  return readPlanView(compare) === "before" ? 0 : 1;
+}
+
+export function planViewFromProgress(progress: number): PlanView {
+  return clampPlanProgress(progress) < 0.5 ? "before" : "after";
+}
+
+export function planBannerView(progress: number): PlanBannerView {
+  const value = clampPlanProgress(progress);
+  if (value <= 0) {
+    return "before";
+  }
+  if (value >= 1) {
+    return "after";
+  }
+  return "changing";
+}
+
+function windowAmount(progress: number, start: number, end: number): number {
+  if (progress <= start) {
+    return 0;
+  }
+  if (progress >= end) {
+    return 1;
+  }
+  return (progress - start) / (end - start);
+}
+
+/**
+ * Slider amounts for the rebuild. Reduced motion snaps to the nearer plan
+ * so Before / After stays an instant switch.
+ */
+export function planMorph(
+  progress: number,
+  reducedMotion = false,
+): PlanMorph {
+  const value = clampPlanProgress(progress);
+  if (reducedMotion) {
+    const after = value >= 0.5;
+    return {
+      progress: value,
+      rewrite: after ? 1 : 0,
+      added: after ? 1 : 0,
+      removed: after ? 1 : 0,
+      settle: after ? 1 : 0,
+      marks: after,
+    };
+  }
+  return {
+    progress: value,
+    rewrite: windowAmount(value, REWRITE_START, REWRITE_END),
+    added: windowAmount(value, ADD_START, ADD_END),
+    removed: windowAmount(value, REMOVE_START, REMOVE_END),
+    settle: windowAmount(value, SETTLE_START, 1),
+    marks: value >= SETTLE_START,
+  };
+}
+
+export function formatPlanProgress(progress: number): string {
+  return clampPlanProgress(progress).toFixed(2);
+}
+
 export function planChangedCaption(
   reason: string = PLAN_CHANGE_REASON,
 ): string {
@@ -68,11 +168,23 @@ export function planChangeHref(view: PlanView = "after"): string {
 }
 
 export function applyPlanView(params: URLSearchParams, view: PlanView): void {
+  applyPlanProgress(params, view === "before" ? 0 : 1);
+}
+
+export function applyPlanProgress(
+  params: URLSearchParams,
+  progress: number,
+): void {
+  const value = clampPlanProgress(progress);
   params.set("state", PLAN_CHANGED_STATE);
-  if (view === "before") {
+  params.delete("compare");
+  params.delete("progress");
+  if (value <= 0) {
     params.set("compare", "before");
-  } else {
-    params.delete("compare");
+    return;
+  }
+  if (value < 1) {
+    params.set("progress", formatPlanProgress(value));
   }
 }
 
@@ -80,6 +192,34 @@ export function planDiffs(view: PlanView): PlanDiff[] {
   if (view === "before") {
     return [];
   }
+  return afterPlanDiffs();
+}
+
+export function planDiffsForMorph(morph: PlanMorph): PlanDiff[] {
+  if (!morph.marks && morph.progress < 1) {
+    const diffs: PlanDiff[] = [];
+    if (morph.rewrite >= 1) {
+      diffs.push({
+        id: SEED_CONDITION.id,
+        kind: "changed",
+        note: PLAN_CHANGED_NOTE,
+      });
+    }
+    if (morph.added > 0.15) {
+      diffs.push({ id: PLAN_LOOKUP_ID, kind: "added" });
+    }
+    if (morph.removed > 0.2) {
+      diffs.push({ id: SEED_EMAIL.id, kind: "removed" });
+    }
+    return diffs;
+  }
+  if (morph.progress <= 0) {
+    return [];
+  }
+  return afterPlanDiffs();
+}
+
+function afterPlanDiffs(): PlanDiff[] {
   return [
     {
       id: SEED_CONDITION.id,
@@ -89,6 +229,19 @@ export function planDiffs(view: PlanView): PlanDiff[] {
     { id: PLAN_LOOKUP_ID, kind: "added" },
     { id: SEED_EMAIL.id, kind: "removed" },
   ];
+}
+
+/** Condition rows shown while the second row rewrites. */
+export function planRewriteRows(): {
+  from: ConditionRow;
+  to: ConditionRow;
+} {
+  const before = originalRows()[1];
+  const after = revisedRows()[1];
+  if (!before || !after) {
+    throw new Error("Plan rewrite needs both versions of the second row.");
+  }
+  return { from: before, to: after };
 }
 
 /** Idle run that keeps the built-in classify step off this comparison. */

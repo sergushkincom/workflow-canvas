@@ -8,7 +8,7 @@ import { parseNudgeDelay } from "@/lib/experiments/workflow-canvas/build-helper"
 import { isCaptureState } from "@/lib/experiments/workflow-canvas/capture-snapshots";
 import {
   isPlanChangedState,
-  readPlanView,
+  readPlanProgress,
 } from "@/lib/experiments/workflow-canvas/plan-change";
 
 const WorkflowApp = dynamic(
@@ -41,7 +41,10 @@ function CanvasWithParams() {
       key={planChange ? "plan-changed" : "canvas"}
       captureState={captureState}
       planChange={planChange}
-      planView={readPlanView(params.get("compare"))}
+      planProgress={readPlanProgress(
+        params.get("compare"),
+        params.get("progress"),
+      )}
       flowId={params.get("flow")}
       nudgeDelayMs={parseNudgeDelay(params.get("nudgeMs"))}
     />

@@ -17,12 +17,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import type { FlowAction } from "@/lib/experiments/workflow-canvas/types";
 import {
   isNodeIncomplete,
   stepDefaultName,
   stepDisplayName,
   type ConditionNode,
+  type ConditionRow,
+  type FlowAction,
 } from "@/lib/experiments/workflow-canvas/types";
 import type {
   NodeRunState,
@@ -60,6 +61,12 @@ type ConditionNodeCardProps = {
   replayActive?: boolean;
   diffKind?: PlanDiffKind;
   diffNote?: string;
+  /** Crossfade the second row from the earlier condition to the revised one. */
+  planRewrite?: {
+    amount: number;
+    from: ConditionRow;
+    to: ConditionRow;
+  };
   onAssistantOpen?: () => void;
   onAssistantClose?: () => void;
   onAssistantMinimize?: () => void;
@@ -90,6 +97,7 @@ export function ConditionNodeCard({
   replayActive = false,
   diffKind,
   diffNote,
+  planRewrite,
   onAssistantOpen,
   onAssistantClose,
   onAssistantMinimize,
@@ -122,6 +130,11 @@ export function ConditionNodeCard({
       )}
       data-replay-target={node.id}
       data-replay={replayActive ? "active" : undefined}
+      data-plan-rewrite={
+        planRewrite && planRewrite.amount > 0 && planRewrite.amount < 1
+          ? planRewrite.amount.toFixed(2)
+          : undefined
+      }
     >
       <div
         className="relative min-w-0 max-w-full"
@@ -224,20 +237,46 @@ export function ConditionNodeCard({
           style={{ gap: 12, padding: 16 }}
         >
           <ul className="flex min-w-0 flex-col" style={{ gap: 12 }}>
-            {node.rows.map((row, index) => (
-              <SortableRow
-                key={row.id}
-                node={node}
-                rowId={row.id}
-                index={index}
-                openId={menu.openId}
-                onToggleMenu={menu.toggle}
-                onCloseMenu={menu.close}
-                dispatch={dispatch}
-                readOnly={readOnly}
-                hideEditChrome={hideEditChrome}
-              />
-            ))}
+            {node.rows.map((row, index) =>
+              planRewrite &&
+              index === 1 &&
+              planRewrite.amount > 0 &&
+              planRewrite.amount < 1 ? (
+                <RewriteRow
+                  key={row.id}
+                  node={node}
+                  index={index}
+                  rewrite={planRewrite}
+                  openId={menu.openId}
+                  onToggleMenu={menu.toggle}
+                  onCloseMenu={menu.close}
+                  readOnly={readOnly}
+                  hideEditChrome={hideEditChrome}
+                />
+              ) : (
+                <SortableRow
+                  key={row.id}
+                  node={
+                    planRewrite && index === 1 && planRewrite.amount <= 0
+                      ? {
+                          ...node,
+                          rows: node.rows.map((item, rowIndex) =>
+                            rowIndex === 1 ? planRewrite.from : item,
+                          ),
+                        }
+                      : node
+                  }
+                  rowId={row.id}
+                  index={index}
+                  openId={menu.openId}
+                  onToggleMenu={menu.toggle}
+                  onCloseMenu={menu.close}
+                  dispatch={dispatch}
+                  readOnly={readOnly}
+                  hideEditChrome={hideEditChrome}
+                />
+              ),
+            )}
           </ul>
 
           <button
@@ -401,6 +440,64 @@ function SortableRow({
           })
         }
       />
+    </li>
+  );
+}
+
+function RewriteRow({
+  node,
+  index,
+  rewrite,
+  openId,
+  onToggleMenu,
+  onCloseMenu,
+  readOnly,
+  hideEditChrome,
+}: {
+  node: ConditionNode;
+  index: number;
+  rewrite: { amount: number; from: ConditionRow; to: ConditionRow };
+  openId: string | null;
+  onToggleMenu: (id: string) => void;
+  onCloseMenu: () => void;
+  readOnly?: boolean;
+  hideEditChrome?: boolean;
+}) {
+  // Swap at the midpoint. A long crossfade leaves the taller earlier row
+  // ghosted under the new one.
+  const outgoing = rewrite.amount < 0.5 ? 1 : 0;
+  const shared = {
+    index,
+    conjunction: node.conjunction,
+    isDragging: false,
+    openId,
+    onToggleMenu,
+    onCloseMenu,
+    readOnly,
+    hideEditChrome,
+    handleProps: {
+      ref: () => undefined,
+    },
+    onConjunctionChange: () => undefined,
+    onMove: () => undefined,
+    onDelete: () => undefined,
+    onPatch: () => undefined,
+  };
+
+  return (
+    <li
+      className="grid min-w-0 max-w-full"
+      data-plan-rewrite-row=""
+    >
+      {outgoing ? (
+        <div className="min-w-0" style={{ gridArea: "1 / 1" }}>
+          <ConditionRowItem row={rewrite.from} {...shared} />
+        </div>
+      ) : (
+        <div className="min-w-0" style={{ gridArea: "1 / 1" }}>
+          <ConditionRowItem row={rewrite.to} {...shared} />
+        </div>
+      )}
     </li>
   );
 }
