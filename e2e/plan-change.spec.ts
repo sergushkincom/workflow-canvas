@@ -54,6 +54,52 @@ test("compare=before opens the earlier plan", async ({ page }) => {
   await expect(page.getByText(caption)).toBeVisible();
 });
 
+test("the slider parks the rebuild and keeps it in the URL", async ({
+  page,
+}) => {
+  await page.goto("/experiments/workflow-canvas?state=plan-changed");
+  const slider = page.getByRole("slider", { name: "Plan rebuild" });
+  await expect(slider).toBeVisible();
+  await slider.fill("18");
+  await expect(page).toHaveURL(/progress=0\.18/);
+  await expect(page.locator("[data-plan-view='changing']")).toBeVisible();
+  await expect(page.getByText("Rebuilding the plan")).toBeVisible();
+  await expect(page.locator("[data-plan-rewrite]")).toBeVisible();
+  await expect(page.getByText("Look up customer")).toHaveCount(0);
+
+  await slider.fill("50");
+  await expect(page).toHaveURL(/progress=0\.50/);
+  await expect(page.locator("[data-plan-frame='grow']")).toBeVisible();
+  await expect(page.getByText("Look up customer")).toBeVisible();
+
+  await slider.fill("70");
+  await expect(page).toHaveURL(/progress=0\.70/);
+  await expect(page.locator("[data-plan-frame='grow']")).toBeVisible();
+  await expect(page.locator("[data-edge-draw='rebuild']")).toHaveCount(2);
+  await expect(page.getByText("Look up customer")).toBeVisible();
+
+  await page.goto(
+    "/experiments/workflow-canvas?state=plan-changed&progress=0.50",
+  );
+  await expect(page.locator("[data-plan-progress='0.50']")).toBeVisible();
+  await expect(page.getByText("Rebuilding the plan")).toBeVisible();
+});
+
+test("play change rebuilds the plan from the earlier version", async ({
+  page,
+}) => {
+  await page.goto("/experiments/workflow-canvas?state=plan-changed");
+  await page.getByRole("button", { name: "Play change" }).click();
+  await expect(page.getByRole("button", { name: "Playing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play change" })).toBeVisible({
+    timeout: 5_000,
+  });
+  await expect(page.locator("[data-plan-view='after']")).toBeVisible();
+  await expect(page.locator("[data-plan-diff]")).toHaveCount(3);
+  await expect(page).not.toHaveURL(/compare=before/);
+  await expect(page).not.toHaveURL(/progress=/);
+});
+
 test("see a plan change is in the template picker and on the canvas", async ({
   page,
 }) => {
@@ -87,4 +133,10 @@ test("reduced motion shows the revised plan immediately", async ({ page }) => {
     (element) => getComputedStyle(element).opacity,
   );
   expect(earlierOpacity).toBe("1");
+  await expect(page.locator("[data-plan-frame]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Play change" }).click();
+  await expect(page.locator("[data-plan-view='after']")).toBeVisible();
+  await expect(page.getByText("Look up customer")).toBeVisible();
+  await expect(page.locator("[data-plan-frame]")).toHaveCount(0);
 });

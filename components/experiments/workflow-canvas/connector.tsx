@@ -36,6 +36,11 @@ type ConnectorProps = {
   draw?: boolean;
   /** Shorter gap, used when a comparison has to fit on one screen. */
   short?: boolean;
+  /**
+   * 0–1 stroke for a connector that is redrawing as a plan rebuilds.
+   * Unset keeps the usual full line, or the timed draw-on for a new step.
+   */
+  reveal?: number;
 };
 
 function prefersReducedMotion(): boolean {
@@ -55,8 +60,13 @@ export function Connector({
   flow = "rest",
   draw = false,
   short = false,
+  reveal,
 }: ConnectorProps) {
-  const length = short ? SHORT_CONNECTOR_HEIGHT : CONNECTOR_HEIGHT;
+  const fullLength = short ? SHORT_CONNECTOR_HEIGHT : CONNECTOR_HEIGHT;
+  const shown =
+    reveal == null ? 1 : Math.min(1, Math.max(0, reveal));
+  const length = Math.max(1, Math.round(fullLength * shown));
+  const gap = short ? 8 : 20;
   const fallbackId = useId();
   const { setNodeRef } = useDroppable({
     id: dropId ?? fallbackId,
@@ -68,9 +78,18 @@ export function Connector({
     <div
       ref={setNodeRef}
       className="group/connector relative flex w-full items-center justify-center"
-      style={{ height: length, marginBlock: short ? 8 : 20 }}
+      style={{
+        height: reveal == null ? fullLength : length,
+        marginBlock: reveal == null ? gap : Math.round(gap * shown),
+        opacity: reveal == null ? 1 : Math.max(shown, 0.001),
+      }}
     >
-      <ConnectorLine flow={flow} draw={draw} length={length} />
+      <ConnectorLine
+        flow={flow}
+        draw={draw}
+        length={reveal == null ? fullLength : length}
+        reveal={reveal}
+      />
       {insertion ? (
         <span
           aria-hidden
@@ -107,14 +126,16 @@ function ConnectorLine({
   flow,
   draw,
   length,
+  reveal,
 }: {
   flow: EdgeFlow;
   draw: boolean;
   length: number;
+  reveal?: number;
 }) {
   const [reduced] = useState(prefersReducedMotion);
   const [running, setRunning] = useState(false);
-  const animate = draw && !reduced && flow !== "flowing";
+  const animate = draw && !reduced && flow !== "flowing" && reveal == null;
 
   // Paint the line fully hidden, then start the dashoffset keyframes on
   // the next frame so the stroke actually travels instead of appearing whole.
@@ -145,15 +166,30 @@ function ConnectorLine({
     );
   }
 
+  const drawn = reveal == null ? 1 : Math.min(1, Math.max(0, reveal));
   const lineStyle = {
     "--edge-length": `${length}px`,
+    ...(reveal == null
+      ? {}
+      : {
+          strokeDasharray: length,
+          strokeDashoffset: length * (1 - drawn),
+        }),
   } as CSSProperties;
 
   return (
     <svg
       aria-hidden
       data-edge-flow={flow}
-      data-edge-draw={animate ? (running ? "run" : "hold") : undefined}
+      data-edge-draw={
+        reveal != null
+          ? "rebuild"
+          : animate
+            ? running
+              ? "run"
+              : "hold"
+            : undefined
+      }
       width={2}
       height={length}
       viewBox={`0 0 2 ${length}`}

@@ -209,7 +209,7 @@ npm test
 
 Add `?still=5` to the URL to make the waiting state go still after 5 seconds instead of 60 — handy for recording.
 
-Open [`?state=plan-changed`](https://workflow.sergushkin.dev/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …` and a Before / After toggle. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan.
+Open [`?state=plan-changed`](https://workflow.sergushkin.dev/experiments/workflow-canvas?state=plan-changed) to see a plan the agent revised. Added, changed, and removed steps are marked on the canvas, with the caption `Plan changed: …`. Before / After, the slider between them, and Play change rebuild the plan: the condition rewrites, the email step shrinks and fades, and the lookup grows in with its connectors. The same screen is linked as “See a plan change” in the template picker and on the canvas. Add `&compare=before` to open the earlier plan, or `&progress=0.50` to park the rebuild halfway.
 
 Built in my own time. Fake data throughout, no production code and nothing proprietary
 — just enough to feel the interaction.

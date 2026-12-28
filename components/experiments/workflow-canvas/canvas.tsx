@@ -65,6 +65,7 @@ import {
   CLASSIFY_REASONING,
   CLASSIFY_STEP_ID,
   SEED_CONDITION,
+  SEED_EMAIL,
 } from "@/lib/experiments/workflow-canvas/data";
 import {
   getNodeType,
@@ -106,13 +107,18 @@ import {
   type CaptureState,
 } from "@/lib/experiments/workflow-canvas/capture-snapshots";
 import {
-  applyPlanView,
-  planDiffs,
+  applyPlanProgress,
+  clampPlanProgress,
+  planBannerView,
+  planDiffsForMorph,
   planFlow,
+  planMorph,
   planReviewRun,
+  planRewriteRows,
+  PLAN_LOOKUP_ID,
   type PlanDiff,
-  type PlanView,
 } from "@/lib/experiments/workflow-canvas/plan-change";
+import { PlanStepFrame } from "./plan-step-frame";
 import { edgeFlowForTarget } from "@/lib/experiments/workflow-canvas/edge-flow";
 import {
   buildRunTimeline,
@@ -491,7 +497,7 @@ export function WorkflowCanvas({
   initialAskBelow,
   onFlowChange,
   planChange = false,
-  initialPlanView = "after",
+  initialPlanProgress = 1,
 }: {
   captureState?: CaptureState;
   initialFlow?: Flow;
@@ -508,7 +514,7 @@ export function WorkflowCanvas({
   onFlowChange?: (flow: Flow) => void;
   /** Opens straight onto a revised plan, with before and after. */
   planChange?: boolean;
-  initialPlanView?: PlanView;
+  initialPlanProgress?: number;
 }) {
   const frozen = Boolean(captureState);
   const reviewingPlan = planChange && !captureState;
@@ -531,7 +537,13 @@ export function WorkflowCanvas({
         ? planReviewRun()
         : idleRun,
   );
-  const [planView, setPlanView] = useState<PlanView>(initialPlanView);
+  const [planProgress, setPlanProgress] = useState(() =>
+    clampPlanProgress(initialPlanProgress),
+  );
+  const [planPlaying, setPlanPlaying] = useState(false);
+  const planProgressRef = useRef(clampPlanProgress(initialPlanProgress));
+  const planPlayRef = useRef<number | null>(null);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [enteringId, setEnteringId] = useState<string | null>(null);
   const [exitingId, setExitingId] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<Record<string, number>>({});
@@ -606,6 +618,14 @@ export function WorkflowCanvas({
   useEffect(() => {
     onFlowChange?.(state.flow);
   }, [onFlowChange, state.flow]);
+
+  useEffect(() => {
+    return () => {
+      if (planPlayRef.current != null) {
+        cancelAnimationFrame(planPlayRef.current);
+      }
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const node = canvasRef.current;
@@ -1013,23 +1033,109 @@ export function WorkflowCanvas({
 
   const classifyState = presented(CLASSIFY_STEP_ID).runState;
   const showClassify = classifyState !== "skipped";
-  const planMarks = reviewingPlan ? planDiffs(planView) : [];
+  const morph = reviewingPlan
+    ? planMorph(planProgress, reducedMotion)
+    : planMorph(1);
+  const planMarks = reviewingPlan ? planDiffsForMorph(morph) : [];
+  const rewriteRows = planRewriteRows();
+  const lookupGrowing =
+    reviewingPlan && morph.added > 0 && morph.added < 1;
+  const emailLeaving =
+    reviewingPlan && morph.removed > 0 && morph.settle < 1;
+  const emailShrink = emailLeaving
+    ? morph.removed * (1 - morph.settle)
+    : 0;
 
   function planMark(id: string): PlanDiff | undefined {
     return planMarks.find((mark) => mark.id === id);
   }
 
-  function showPlan(next: PlanView) {
-    if (!reviewingPlan || next === planView) {
-      return;
-    }
-    setPlanView(next);
-    dispatch({ type: "replaceFlow", flow: planFlow(next) });
+  function writePlanProgress(next: number) {
     const params = new URLSearchParams(window.location.search);
-    applyPlanView(params, next);
+    applyPlanProgress(params, next);
     const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
     window.history.replaceState(null, "", nextUrl);
-    canvasRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function applyPlanProgressValue(next: number) {
+    const value = clampPlanProgress(next);
+    const previous = planProgressRef.current;
+    planProgressRef.current = value;
+    setPlanProgress(value);
+    if ((previous <= 0) !== (value <= 0)) {
+      dispatch({
+        type: "replaceFlow",
+        flow: planFlow(value <= 0 ? "before" : "after"),
+      });
+    }
+    writePlanProgress(value);
+  }
+
+  function stopPlanPlay() {
+    if (planPlayRef.current != null) {
+      cancelAnimationFrame(planPlayRef.current);
+      planPlayRef.current = null;
+    }
+    setPlanPlaying(false);
+  }
+
+  function animatePlanProgress(target: number) {
+    stopPlanPlay();
+    const end = clampPlanProgress(target);
+    if (reducedMotion || Math.abs(end - planProgressRef.current) < 0.001) {
+      applyPlanProgressValue(end);
+      canvasRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    const start = planProgressRef.current;
+    const startedAt = performance.now();
+    const duration = Math.max(320, Math.abs(end - start) * 1800);
+    setPlanPlaying(true);
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - (1 - t) * (1 - t);
+      applyPlanProgressValue(start + (end - start) * eased);
+      if (t < 1) {
+        planPlayRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      planPlayRef.current = null;
+      setPlanPlaying(false);
+    };
+    planPlayRef.current = requestAnimationFrame(tick);
+  }
+
+  function showPlan(next: "before" | "after") {
+    if (!reviewingPlan) {
+      return;
+    }
+    animatePlanProgress(next === "before" ? 0 : 1);
+  }
+
+  function scrubPlan(next: number) {
+    if (!reviewingPlan) {
+      return;
+    }
+    stopPlanPlay();
+    applyPlanProgressValue(next);
+  }
+
+  function playPlanChange() {
+    if (!reviewingPlan) {
+      return;
+    }
+    if (planPlaying) {
+      stopPlanPlay();
+      return;
+    }
+    if (reducedMotion) {
+      applyPlanProgressValue(planProgressRef.current >= 1 ? 0 : 1);
+      return;
+    }
+    if (planProgressRef.current >= 0.999) {
+      applyPlanProgressValue(0);
+    }
+    animatePlanProgress(1);
   }
   const classifyAutonomy = autonomyFor(askBelow);
   const dragPreview = dragTypeId ? getNodeType(dragTypeId) : undefined;
@@ -1132,7 +1238,14 @@ export function WorkflowCanvas({
           showPlanChangeLink={!frozen && !reviewingPlan}
         />
         {reviewingPlan ? (
-          <PlanChangeBanner view={planView} onView={showPlan} />
+          <PlanChangeBanner
+            view={planBannerView(planProgress)}
+            progress={planProgress}
+            playing={planPlaying}
+            onView={showPlan}
+            onProgress={scrubPlan}
+            onPlay={playPlanChange}
+          />
         ) : null}
         <div className="relative min-h-0 min-w-0 flex-1">
         <div
@@ -1194,7 +1307,7 @@ export function WorkflowCanvas({
             aria-label="Workflow steps"
             className={
               reviewingPlan
-                ? "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-4 pb-36 md:px-4"
+                ? "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-4 pb-48 md:px-4"
                 : "canvas-flow mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col items-center px-3 pt-6 pb-44 md:px-4"
             }
             onClick={(event) => {
@@ -1243,20 +1356,22 @@ export function WorkflowCanvas({
 
             {state.flow.steps.map((node, index) => {
               const isLast = index === state.flow.steps.length - 1;
-              return (
-                <div
-                  key={node.id}
-                  className="flex w-full flex-col items-center"
-                >
-                  <Connector
-                    dropId={`insert-${index}`}
-                    insertIndex={index}
-                    insertion={overDropId === `insert-${index}`}
-                    flow={edgeFlowForTarget(presented(node.id).runState)}
-                    draw={enteringId === node.id}
-                    short={reviewingPlan}
-                  />
-                  {isConditionNode(node) ? (
+              if (
+                reviewingPlan &&
+                node.id === PLAN_LOOKUP_ID &&
+                morph.added <= 0
+              ) {
+                return null;
+              }
+              const lookupReveal =
+                reviewingPlan &&
+                (node.id === PLAN_LOOKUP_ID ||
+                  (node.id === SEED_EMAIL.id &&
+                    morph.added > 0 &&
+                    morph.added < 1))
+                  ? morph.added
+                  : undefined;
+              const card = isConditionNode(node) ? (
                   <DndContext
                     sensors={sensors}
                     collisionDetection={closestCenter}
@@ -1305,10 +1420,19 @@ export function WorkflowCanvas({
                         highlighted={highlightIds.includes(node.id)}
                         diffKind={planMark(node.id)?.kind}
                         diffNote={planMark(node.id)?.note}
+                        planRewrite={
+                          reviewingPlan && morph.rewrite < 1
+                            ? {
+                                amount: morph.rewrite,
+                                from: rewriteRows.from,
+                                to: rewriteRows.to,
+                              }
+                            : undefined
+                        }
                       />
                     </SortableContext>
                   </DndContext>
-                  ) : (
+              ) : (
                     <ActionNodeCard
                       node={node}
                       selected={state.selectedId === node.id}
@@ -1366,7 +1490,32 @@ export function WorkflowCanvas({
                           : undefined
                       }
                     />
-                  )}
+              );
+              const framed =
+                reviewingPlan && lookupGrowing && node.id === PLAN_LOOKUP_ID ? (
+                  <PlanStepFrame grow={morph.added}>{card}</PlanStepFrame>
+                ) : reviewingPlan &&
+                  emailShrink > 0 &&
+                  node.id === SEED_EMAIL.id ? (
+                  <PlanStepFrame shrink={emailShrink}>{card}</PlanStepFrame>
+                ) : (
+                  card
+                );
+              return (
+                <div
+                  key={node.id}
+                  className="flex w-full flex-col items-center"
+                >
+                  <Connector
+                    dropId={`insert-${index}`}
+                    insertIndex={index}
+                    insertion={overDropId === `insert-${index}`}
+                    flow={edgeFlowForTarget(presented(node.id).runState)}
+                    draw={enteringId === node.id}
+                    short={reviewingPlan}
+                    reveal={lookupReveal}
+                  />
+                  {framed}
                   {isLast && !showClassify && !reviewingPlan ? (
                     <Connector
                       showAdd

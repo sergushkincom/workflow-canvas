@@ -30,7 +30,6 @@ import type { NamedWorkflow } from "@/lib/experiments/workflow-canvas/credential
 import { initialFlowState } from "@/lib/experiments/workflow-canvas/flow-reducer";
 import {
   planFlow,
-  type PlanView,
 } from "@/lib/experiments/workflow-canvas/plan-change";
 import { getNodeType } from "@/lib/experiments/workflow-canvas/node-types";
 import {
@@ -102,13 +101,13 @@ function sessionFromProps(
   captureState: CaptureState | undefined,
   flowId: string | null | undefined,
   planChange: boolean,
-  planView: PlanView,
+  planProgress: number,
 ): EditorSession | null {
   if (planChange) {
     return {
       key: "plan-changed",
       name: "Support triage",
-      flow: planFlow(planView),
+      flow: planFlow(planProgress <= 0 ? "before" : "after"),
       autoFocusTitle: false,
     };
   }
@@ -156,13 +155,13 @@ export function WorkflowApp({
   flowId,
   nudgeDelayMs = IDLE_NUDGE_MS,
   planChange = false,
-  planView = "after",
+  planProgress = 1,
 }: {
   captureState?: CaptureState;
   flowId?: string | null;
   nudgeDelayMs?: number;
   planChange?: boolean;
-  planView?: PlanView;
+  planProgress?: number;
 }) {
   const [incoming] = useState(() =>
     planChange
@@ -172,7 +171,7 @@ export function WorkflowApp({
   const [editor, setEditor] = useState<EditorSession | null>(() =>
     incoming.ok
       ? editorFromShare(incoming.snapshot)
-      : sessionFromProps(captureState, flowId, planChange, planView),
+      : sessionFromProps(captureState, flowId, planChange, planProgress),
   );
   const [linkNotice, setLinkNotice] = useState<string | null>(() => {
     if (incoming.ok || incoming.reason === "empty") {
@@ -368,7 +367,7 @@ export function WorkflowApp({
             initialAskBelow={editor.askBelow}
             onFlowChange={rememberFlow}
             planChange={planChange}
-            initialPlanView={planView}
+            initialPlanProgress={planProgress}
           />
         ) : (
           <FirstRunShell
