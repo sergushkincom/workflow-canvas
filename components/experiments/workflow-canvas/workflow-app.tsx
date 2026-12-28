@@ -26,6 +26,13 @@ import {
   type DecodeResult,
   type ShareViewport,
 } from "@/lib/experiments/workflow-canvas/canvas-link";
+import {
+  clearSavedCanvas,
+  isSavedCanvas,
+  readSavedCanvas,
+  saveCanvas,
+  type SavedCanvas,
+} from "@/lib/experiments/workflow-canvas/saved-canvas";
 import type { NamedWorkflow } from "@/lib/experiments/workflow-canvas/credentials";
 import { initialFlowState } from "@/lib/experiments/workflow-canvas/flow-reducer";
 import {
@@ -66,6 +73,8 @@ type EditorSession = {
   autoFocusTitle: boolean;
   viewport?: ShareViewport;
   askBelow?: number;
+  /** Built or restored here, so the browser keeps it. Links and previews are not. */
+  own?: boolean;
   highlight?: {
     ids: string[];
     summary: string;
@@ -84,6 +93,10 @@ function readIncomingShare(captureState: CaptureState | undefined): DecodeResult
   }
 }
 
+function editorFromSaved(saved: SavedCanvas, key = "saved"): EditorSession {
+  return { key, ...saved, autoFocusTitle: false, own: true };
+}
+
 function editorFromShare(
   snapshot: CanvasSnapshot,
   key = "shared",
@@ -95,6 +108,7 @@ function editorFromShare(
     autoFocusTitle: false,
     viewport: snapshot.viewport,
     askBelow: snapshot.askBelow,
+    own: isSavedCanvas(snapshot, readSavedCanvas()),
   };
 }
 
@@ -130,6 +144,26 @@ function sessionFromProps(
     flow: direct.flow,
     autoFocusTitle: false,
   };
+}
+
+/**
+ * Copy link leaves the link in the address bar. Once the workflow moves on, a
+ * reload would open that older copy instead of the saved one, so drop it.
+ */
+function dropOutdatedLink(saved: SavedCanvas) {
+  try {
+    const link = decodeCanvasHash(
+      window.location.hash,
+      window.location.href.length,
+    );
+    if (!link.ok || isSavedCanvas(link.snapshot, saved)) {
+      return;
+    }
+    const url = new URL(window.location.href);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  } catch {
+    // The address bar keeps the older link. The saved workflow is still there.
+  }
 }
 
 function useNarrowShell() {
@@ -169,11 +203,24 @@ export function WorkflowApp({
       ? { ok: false as const, reason: "empty" as const }
       : readIncomingShare(captureState),
   );
-  const [editor, setEditor] = useState<EditorSession | null>(() =>
-    incoming.ok
-      ? editorFromShare(incoming.snapshot)
-      : sessionFromProps(captureState, flowId, planChange, planView),
+  const [saved, setSaved] = useState<SavedCanvas | null>(() =>
+    readSavedCanvas(),
   );
+  const [editor, setEditor] = useState<EditorSession | null>(() => {
+    if (incoming.ok) {
+      return editorFromShare(incoming.snapshot);
+    }
+    const session = sessionFromProps(
+      captureState,
+      flowId,
+      planChange,
+      planView,
+    );
+    // After a bad link the page starts fresh. Home still offers the saved workflow.
+    return session ?? (saved && incoming.reason === "empty"
+      ? editorFromSaved(saved)
+      : null);
+  });
   const [linkNotice, setLinkNotice] = useState<string | null>(() => {
     if (incoming.ok || incoming.reason === "empty") {
       return null;
@@ -262,7 +309,7 @@ export function WorkflowApp({
     nextKey.current += 1;
     pendingFocus.current = "editor";
     setFrozen(false);
-    setEditor({ key, name, flow, autoFocusTitle: true, highlight });
+    setEditor({ key, name, flow, autoFocusTitle: true, own: true, highlight });
     setShowEditor(true);
     setSection("workflows");
     setModalOpen(false);
@@ -330,14 +377,50 @@ export function WorkflowApp({
   const workflows: NamedWorkflow[] = editor
     ? [{ name: editor.name, flow: editor.flow }]
     : [];
-  const rememberFlow = useCallback((flow: Flow) => {
-    setEditor((current) => {
-      if (!current || current.flow === flow) {
-        return current;
+  const editorName = editor?.name;
+  const ownEditor = editor?.own === true;
+  const rememberCanvas = useCallback(
+    (flow: Flow, askBelow: number) => {
+      setEditor((current) => {
+        if (
+          !current ||
+          (current.flow === flow && current.askBelow === askBelow)
+        ) {
+          return current;
+        }
+        return { ...current, flow, askBelow };
+      });
+      if (!ownEditor || editorName === undefined) {
+        return;
       }
-      return { ...current, flow };
-    });
-  }, []);
+      const next = { name: editorName, flow, askBelow };
+      setSaved(saveCanvas(next) ? next : null);
+      dropOutdatedLink(next);
+    },
+    [editorName, ownEditor],
+  );
+
+  function continueSaved() {
+    if (!saved) {
+      return;
+    }
+    if (!ownEditor) {
+      const key = `saved-${nextKey.current}`;
+      nextKey.current += 1;
+      setFrozen(false);
+      setEditor(editorFromSaved(saved, key));
+    }
+    setShowEditor(true);
+    setSection("workflows");
+  }
+
+  function discardSaved() {
+    clearSavedCanvas();
+    setSaved(null);
+    if (ownEditor) {
+      setEditor(null);
+    }
+  }
 
   return (
     <BuildSessionProvider nudgeDelayMs={nudgeDelayMs}>
@@ -366,7 +449,8 @@ export function WorkflowApp({
             initialHighlight={editor.highlight}
             initialViewport={editor.viewport}
             initialAskBelow={editor.askBelow}
-            onFlowChange={rememberFlow}
+            onCanvasChange={rememberCanvas}
+            savedInBrowser={ownEditor && saved != null}
             planChange={planChange}
             initialPlanView={planView}
           />
@@ -380,6 +464,9 @@ export function WorkflowApp({
             onOpenBuilt={openBuilt}
             onOpenTemplate={openStarter}
             workflows={workflows}
+            savedName={saved?.name}
+            onContinueSaved={continueSaved}
+            onDiscardSaved={discardSaved}
           />
         )}
       </div>

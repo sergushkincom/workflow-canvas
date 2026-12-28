@@ -489,7 +489,8 @@ export function WorkflowCanvas({
   initialHighlight,
   initialViewport,
   initialAskBelow,
-  onFlowChange,
+  onCanvasChange,
+  savedInBrowser = false,
   planChange = false,
   initialPlanView = "after",
 }: {
@@ -505,7 +506,8 @@ export function WorkflowCanvas({
   };
   initialViewport?: ShareViewport;
   initialAskBelow?: number;
-  onFlowChange?: (flow: Flow) => void;
+  onCanvasChange?: (flow: Flow, askBelow: number) => void;
+  savedInBrowser?: boolean;
   /** Opens straight onto a revised plan, with before and after. */
   planChange?: boolean;
   initialPlanView?: PlanView;
@@ -604,8 +606,8 @@ export function WorkflowCanvas({
   }, [autoFocusTitle]);
 
   useEffect(() => {
-    onFlowChange?.(state.flow);
-  }, [onFlowChange, state.flow]);
+    onCanvasChange?.(state.flow, askBelow);
+  }, [askBelow, onCanvasChange, state.flow]);
 
   useLayoutEffect(() => {
     const node = canvasRef.current;
@@ -1103,6 +1105,7 @@ export function WorkflowCanvas({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar
           title={title}
+          savedInBrowser={savedInBrowser}
           onOpenTemplates={reviewingPlan ? undefined : onOpenTemplates}
           onCopyLink={frozen || reviewingPlan ? undefined : onCopyLink}
           helperOpen={helperOpen}

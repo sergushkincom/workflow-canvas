@@ -335,6 +335,9 @@ test("sidebar stays visible at desktop, tablet, and phone", async ({ page }) => 
   for (const size of sizes) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("/experiments/workflow-canvas");
+    // Each size is a new visitor. A returning one gets the saved workflow back.
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
     const dialog = page.getByRole("dialog", { name: "Start with a template" });
     await expect(dialog, size.label).toBeVisible();
     await expectSidebar(page, size.home);

@@ -420,7 +420,7 @@ function FilterSelect({
       <select
         aria-label={label}
         value={value}
-        className={`appearance-none bg-transparent pr-1 text-[13px] font-medium outline-none ${focusRing}`}
+        className={`h-full min-w-0 flex-1 appearance-none bg-transparent pr-1 text-[13px] font-medium outline-none ${focusRing}`}
         style={{ color: color.ink }}
         onChange={(event) => onChange(event.target.value)}
         onFocus={() => setFocused(true)}
@@ -552,7 +552,7 @@ function AppBadges({ ids }: { ids: string[] }) {
         return (
           <span
             key={id}
-            className="grid size-5 place-items-center rounded-[6px] border-2 text-[9px] font-bold"
+            className="grid size-5 place-items-center rounded-[6px] border-2 text-[11px] leading-none font-bold"
             style={{
               background: tint.tint,
               color: tint.ink,

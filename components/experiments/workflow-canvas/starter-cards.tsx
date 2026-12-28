@@ -47,7 +47,7 @@ export function StarterCards({
                 return (
                   <span
                     key={`${kind}-${index}`}
-                    className="inline-flex h-5 items-center rounded-[6px] px-1.5 text-[10px] font-semibold tracking-[0.04em] uppercase"
+                    className="inline-flex h-5 items-center rounded-[6px] px-1.5 text-[11px] font-semibold tracking-[0.04em] uppercase"
                     style={{ background: tint.tint, color: tint.ink }}
                   >
                     {PREVIEW_LABEL[kind]}

@@ -399,7 +399,7 @@ function edgesMatch(nodes: readonly ShareNode[], edges: ShareEdge[]): boolean {
   return true;
 }
 
-function parseSnapshot(value: unknown): CanvasSnapshot | null {
+export function parseSnapshot(value: unknown): CanvasSnapshot | null {
   if (!isRecord(value) || value.v !== 1 || !Array.isArray(value.nodes)) {
     return null;
   }

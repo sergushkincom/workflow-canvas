@@ -32,7 +32,7 @@ const QUIET: Record<
 > = {
   executions: {
     title: "Executions",
-    body: "Runs stay on the canvas in this prototype. Nothing is stored.",
+    body: "Runs stay on the canvas in this prototype. No run history is stored.",
   },
   settings: {
     title: "Settings",
@@ -49,6 +49,10 @@ type FirstRunShellProps = {
   onOpenBuilt: (result: BuiltWorkflow) => void;
   onOpenTemplate: (template: WorkflowTemplate, label: string) => void;
   workflows: readonly NamedWorkflow[];
+  /** Name of the workflow this browser keeps, if any. */
+  savedName?: string;
+  onContinueSaved: () => void;
+  onDiscardSaved: () => void;
 };
 
 export function FirstRunShell({
@@ -60,6 +64,9 @@ export function FirstRunShell({
   onOpenBuilt,
   onOpenTemplate,
   workflows,
+  savedName,
+  onContinueSaved,
+  onDiscardSaved,
 }: FirstRunShellProps) {
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -71,6 +78,9 @@ export function FirstRunShell({
           onChooseTrigger={onChooseTrigger}
           onOpenBuilt={onOpenBuilt}
           onOpenTemplate={onOpenTemplate}
+          savedName={savedName}
+          onContinueSaved={onContinueSaved}
+          onDiscardSaved={onDiscardSaved}
         />
       ) : null}
       {section === "workflows" ? (
@@ -95,6 +105,9 @@ function HomeCanvas({
   onChooseTrigger,
   onOpenBuilt,
   onOpenTemplate,
+  savedName,
+  onContinueSaved,
+  onDiscardSaved,
 }: {
   addStepRef: RefObject<HTMLButtonElement | null>;
   nudgePaused: boolean;
@@ -102,8 +115,10 @@ function HomeCanvas({
   onChooseTrigger: (nodeTypeId: string) => void;
   onOpenBuilt: (result: BuiltWorkflow) => void;
   onOpenTemplate: (template: WorkflowTemplate, label: string) => void;
+  savedName?: string;
+  onContinueSaved: () => void;
+  onDiscardSaved: () => void;
 }) {
-  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [helperOpen, setHelperOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const session = useBuildSession();
@@ -140,12 +155,6 @@ function HomeCanvas({
     onChooseTrigger(nodeTypeId);
   }
 
-  function onSave() {
-    setSaveNote(
-      "Saved in this tab. This prototype does not store it anywhere else.",
-    );
-  }
-
   const showEmptyNudge =
     session.nudge.visible === "empty-canvas" && emptyIdle;
   const showPickerNudge =
@@ -173,21 +182,19 @@ function HomeCanvas({
           </h1>
         </nav>
         <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
-          {saveNote ? (
-            <span
-              role="status"
-              className="text-[12px]"
-              style={{ color: color.muted }}
-            >
-              Saved in this tab
-            </span>
-          ) : null}
           {nudgePaused ? null : <PlanChangeLink />}
-          <HomeRunActions onSave={onSave} />
+          <HomeRunActions />
         </div>
       </header>
       <div className="canvas-dots flex min-h-0 flex-1 flex-col overflow-auto">
         <div className="m-auto flex w-full max-w-3xl flex-col items-center gap-3 px-4 py-8">
+          {savedName ? (
+            <SavedWorkflow
+              name={savedName}
+              onContinue={onContinueSaved}
+              onDiscard={onDiscardSaved}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
@@ -253,7 +260,7 @@ function HomeCanvas({
           <StarterCards onOpen={onOpenTemplate} />
           <button
             type="button"
-            className={`text-[13px] font-medium underline-offset-2 hover:underline ${focusRing}`}
+            className={`relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] text-[13px] font-medium underline-offset-2 hover:underline ${focusRing}`}
             style={{ color: color.ink }}
             onClick={onOpenTemplates}
           >
@@ -266,26 +273,71 @@ function HomeCanvas({
         style={{ borderColor: color.border, background: color.surface }}
       >
         {nudgePaused ? null : <PlanChangeLink />}
-        {saveNote ? (
-          <span
-            role="status"
-            className="min-w-0 truncate text-[12px]"
-            style={{ color: color.muted }}
-          >
-            Saved in this tab
-          </span>
-        ) : null}
         <div className="ml-auto flex items-center gap-2">
-          <HomeRunActions onSave={onSave} />
+          <HomeRunActions />
         </div>
       </div>
     </>
   );
 }
 
-function HomeRunActions({ onSave }: { onSave: () => void }) {
+/** Start over asks once, in place, because the saved workflow cannot be brought back. */
+function SavedWorkflow({
+  name,
+  onContinue,
+  onDiscard,
+}: {
+  name: string;
+  onContinue: () => void;
+  onDiscard: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const quiet =
+    "h-[34px] rounded-[8px] border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-ink shadow-none";
+  const primary =
+    "h-[34px] rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]";
   return (
-    <>
+    <section
+      aria-label="Saved workflow"
+      className="mb-3 flex w-full flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-surface px-4 py-3"
+      style={{ borderColor: color.border }}
+    >
+      <p
+        className="min-w-0 text-[13px] leading-[1.4]"
+        style={{ color: color.muted }}
+        role="status"
+      >
+        {confirming ? "Delete " : null}
+        <span className="font-semibold" style={{ color: color.ink }}>
+          {name}
+        </span>
+        {confirming
+          ? "? It cannot be brought back."
+          : " is saved in this browser."}
+      </p>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className={quiet}
+          onClick={() => setConfirming(!confirming)}
+        >
+          {confirming ? "Keep it" : "Start over"}
+        </Button>
+        <Button
+          type="button"
+          className={primary}
+          onClick={confirming ? onDiscard : onContinue}
+        >
+          {confirming ? "Delete" : "Continue"}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function HomeRunActions() {
+  return (
       <Button
         type="button"
         variant="outline"
@@ -294,14 +346,6 @@ function HomeRunActions({ onSave }: { onSave: () => void }) {
       >
         Test run
       </Button>
-      <Button
-        type="button"
-        className="h-[34px] rounded-[8px] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--surface)] hover:bg-[var(--accent-hover)]"
-        onClick={onSave}
-      >
-        Save
-      </Button>
-    </>
   );
 }
 
