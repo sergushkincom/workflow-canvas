@@ -56,7 +56,7 @@ The important parts of the app are split across:
 - `components/experiments/workflow-canvas/` contains the interactive canvas UI: node shells, trigger/condition cards, drag-and-drop palette, assistant panel, and run-time decision UI.
 - `lib/experiments/workflow-canvas/` contains the state model and logic: reducer-driven flow editing, the scripted assistant, the sample ticket data, and the execution state machine.
 
-This is a demo app with fake, non-persistent data. The design goal is to model “honest uncertainty” in workflow automation rather than to build a production backend or data model.
+This is a demo app with fake data. The browser keeps one workflow in `localStorage` (`lib/experiments/workflow-canvas/saved-canvas.ts`), and nothing leaves the browser. The design goal is to model “honest uncertainty” in workflow automation rather than to build a production backend or data model.
 
 ## High-level architecture
 

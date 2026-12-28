@@ -26,6 +26,8 @@ import type { AskCoverage } from "@/lib/experiments/workflow-canvas/types";
 
 type TopBarProps = {
   title: string;
+  /** The browser keeps this workflow. False for a link, a preview, or blocked storage. */
+  savedInBrowser?: boolean;
   stepCount: number;
   incompleteCount: number;
   runPhase: RunPhase;
@@ -163,6 +165,7 @@ export function EditorActionBar({
 
 export function TopBar({
   title,
+  savedInBrowser = false,
   stepCount,
   incompleteCount,
   runPhase,
@@ -209,7 +212,11 @@ export function TopBar({
           className="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[11px] font-medium"
           style={{ background: color.field, color: color.muted }}
         >
-          {planChange ? "Revised" : "Draft"}
+          {planChange
+            ? "Revised"
+            : savedInBrowser
+              ? "Draft · saved in this browser"
+              : "Draft"}
         </span>
       </div>
       <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">

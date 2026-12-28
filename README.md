@@ -92,7 +92,7 @@ see "What the comments changed" below.
 ## Deliberately not built
 
 True If/Else branching with two outgoing paths · multiple triggers ·
-persistence · real model calls · dark mode · a properties panel.
+a server or accounts (one workflow is kept in your browser, no more) · real model calls · dark mode · a properties panel.
 
 Each of those is a real feature. None of them helps answer the question above, and the
 list of things I chose not to build is part of the work.
