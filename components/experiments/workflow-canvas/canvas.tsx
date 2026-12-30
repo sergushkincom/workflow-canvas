@@ -133,6 +133,8 @@ import type {
   Flow,
   FlowAction,
 } from "@/lib/experiments/workflow-canvas/types";
+import { morphNodeLayoutId } from "@/lib/experiments/workflow-canvas/template-morph";
+import type { PreviewKind } from "@/lib/experiments/workflow-canvas/templates";
 import {
   incompleteStepCount,
   isActionNode,
@@ -493,6 +495,7 @@ export function WorkflowCanvas({
   savedInBrowser = false,
   planChange = false,
   initialPlanView = "after",
+  morphPreview,
 }: {
   captureState?: CaptureState;
   initialFlow?: Flow;
@@ -511,6 +514,8 @@ export function WorkflowCanvas({
   /** Opens straight onto a revised plan, with before and after. */
   planChange?: boolean;
   initialPlanView?: PlanView;
+  /** Preview chips this canvas is morphing from, if a template card is opening. */
+  morphPreview?: readonly PreviewKind[];
 }) {
   const frozen = Boolean(captureState);
   const reviewingPlan = planChange && !captureState;
@@ -1142,6 +1147,7 @@ export function WorkflowCanvas({
           ref={canvasRef}
           data-workflow-canvas=""
           data-canvas-zoom={canvasView.zoom}
+          data-morphing={morphPreview ? "true" : undefined}
           className="canvas-dots absolute inset-0 overflow-x-auto overflow-y-auto"
           onClick={(event) => {
             if (editingLocked) {
@@ -1216,6 +1222,9 @@ export function WorkflowCanvas({
             ) : null}
 
             <TriggerNodeCard
+              morphLayoutId={
+                morphPreview ? morphNodeLayoutId(0, morphPreview) : undefined
+              }
               node={state.flow.trigger}
               selected={state.selectedId === "trigger"}
               hintVisible={state.triggerHintVisible}
@@ -1270,6 +1279,11 @@ export function WorkflowCanvas({
                       strategy={verticalListSortingStrategy}
                     >
                       <ConditionNodeCard
+                        morphLayoutId={
+                          morphPreview
+                            ? morphNodeLayoutId(index + 1, morphPreview)
+                            : undefined
+                        }
                         node={node}
                         selected={state.selectedId === node.id}
                         entering={enteringId === node.id}
@@ -1313,6 +1327,11 @@ export function WorkflowCanvas({
                   </DndContext>
                   ) : (
                     <ActionNodeCard
+                      morphLayoutId={
+                        morphPreview
+                          ? morphNodeLayoutId(index + 1, morphPreview)
+                          : undefined
+                      }
                       node={node}
                       selected={state.selectedId === node.id}
                       entering={enteringId === node.id}

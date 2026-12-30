@@ -14,6 +14,11 @@ import {
 import type { BuiltWorkflow } from "./build-helper-panel";
 import { BuildSessionProvider } from "./build-session";
 import { FirstRunShell } from "./first-run-shell";
+import {
+  MorphEditorShell,
+  TemplateMorphLayer,
+  TemplateMorphRoot,
+} from "./template-morph";
 import { TemplatesModal } from "./templates-modal";
 import { ShareToast } from "./share-toast";
 import { IDLE_NUDGE_MS } from "@/lib/experiments/workflow-canvas/build-helper";
@@ -45,8 +50,17 @@ import {
   blankFlow,
   materializeTemplate,
   resolveDirectOpen,
+  templatePreview,
+  type PreviewKind,
   type WorkflowTemplate,
 } from "@/lib/experiments/workflow-canvas/templates";
+import {
+  TEMPLATE_MORPH_MS,
+  morphCanvasNodeIds,
+  prefersReducedMotion,
+  readTemplateCardMorph,
+  type TemplateMorphOrigin,
+} from "@/lib/experiments/workflow-canvas/template-morph";
 import type { CaptureState } from "@/lib/experiments/workflow-canvas/capture-snapshots";
 import type { Flow } from "@/lib/experiments/workflow-canvas/types";
 
@@ -65,6 +79,13 @@ const WorkflowCanvas = dynamic(
     ),
   },
 );
+
+type TemplateMorphState = {
+  template: WorkflowTemplate;
+  kinds: PreviewKind[];
+  origin: TemplateMorphOrigin;
+  phase: "hold" | "expand";
+};
 
 type EditorSession = {
   key: string;
@@ -230,6 +251,7 @@ export function WorkflowApp({
   const [showEditor, setShowEditor] = useState(editor != null);
   const [frozen, setFrozen] = useState(Boolean(captureState));
   const [modalOpen, setModalOpen] = useState(editor == null);
+  const [morph, setMorph] = useState<TemplateMorphState | null>(null);
   const [section, setSection] = useState<ShellSection>(
     editor ? "workflows" : "home",
   );
@@ -297,13 +319,39 @@ export function WorkflowApp({
     return () => window.removeEventListener("hashchange", applyHash);
   }, []);
 
-  const collapsed = showEditor || narrow;
+  const collapsed = (showEditor && morph?.phase !== "hold") || narrow;
   const sidebarWidth = collapsed ? SIDEBAR_RAIL_PX : SIDEBAR_WIDTH_PX;
+
+  useEffect(() => {
+    void import("./canvas");
+  }, []);
+
+  const finishMorph = useCallback(() => {
+    setMorph(null);
+  }, []);
+
+  const startMorphExpand = useCallback(() => {
+    setModalOpen(false);
+    setMorph((current) =>
+      current && current.phase === "hold"
+        ? { ...current, phase: "expand" }
+        : current,
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!morph || morph.phase !== "expand") {
+      return;
+    }
+    const timer = window.setTimeout(finishMorph, TEMPLATE_MORPH_MS + 40);
+    return () => window.clearTimeout(timer);
+  }, [finishMorph, morph]);
 
   function openEditor(
     name: string,
     flow: Flow,
     highlight?: EditorSession["highlight"],
+    keepModal = false,
   ) {
     const key = `editor-${nextKey.current}`;
     nextKey.current += 1;
@@ -312,7 +360,9 @@ export function WorkflowApp({
     setEditor({ key, name, flow, autoFocusTitle: true, own: true, highlight });
     setShowEditor(true);
     setSection("workflows");
-    setModalOpen(false);
+    if (!keepModal) {
+      setModalOpen(false);
+    }
   }
 
   function leavePlanChange() {
@@ -334,7 +384,25 @@ export function WorkflowApp({
   }
 
   function useTemplate(template: WorkflowTemplate) {
-    openEditor(template.name, materializeTemplate(template));
+    const flow = materializeTemplate(template);
+    if (prefersReducedMotion()) {
+      setMorph(null);
+      openEditor(template.name, flow);
+      return;
+    }
+    const origin = readTemplateCardMorph(template.id);
+    if (!origin) {
+      setMorph(null);
+      openEditor(template.name, flow);
+      return;
+    }
+    setMorph({
+      template,
+      kinds: templatePreview(template),
+      origin,
+      phase: "hold",
+    });
+    openEditor(template.name, flow, undefined, true);
   }
 
   function startBlank() {
@@ -424,6 +492,7 @@ export function WorkflowApp({
 
   return (
     <BuildSessionProvider nudgeDelayMs={nudgeDelayMs}>
+    <TemplateMorphRoot>
     <div className="flex h-full min-h-0 min-w-0 overflow-x-hidden">
       <AppSidebar
         section={showEditor ? "workflows" : section}
@@ -440,12 +509,16 @@ export function WorkflowApp({
       />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {showEditor && editor ? (
+          <MorphEditorShell
+            active={morph?.phase === "expand"}
+            holding={morph?.phase === "hold"}
+          >
           <WorkflowCanvas
             key={editor.key}
             captureState={frozen ? captureState : undefined}
             initialFlow={frozen ? undefined : editor.flow}
             title={editor.name}
-            autoFocusTitle={editor.autoFocusTitle}
+            autoFocusTitle={editor.autoFocusTitle && !morph}
             initialHighlight={editor.highlight}
             initialViewport={editor.viewport}
             initialAskBelow={editor.askBelow}
@@ -453,7 +526,9 @@ export function WorkflowApp({
             savedInBrowser={ownEditor && saved != null}
             planChange={planChange}
             initialPlanView={planView}
+            morphPreview={morph?.phase === "expand" ? morph.kinds : undefined}
           />
+          </MorphEditorShell>
         ) : (
           <FirstRunShell
             section={section}
@@ -473,6 +548,7 @@ export function WorkflowApp({
       {frozen ? null : (
         <TemplatesModal
           open={modalOpen}
+          morphHold={morph?.phase === "hold"}
           sidebarWidth={sidebarWidth}
           onOpenChange={(open) => {
             if (!open && pendingFocus.current !== "editor") {
@@ -496,6 +572,18 @@ export function WorkflowApp({
           }}
         />
       )}
+      {morph ? (
+        <TemplateMorphLayer
+          kinds={morph.kinds}
+          origin={morph.origin}
+          phase={morph.phase}
+          sidebarWidth={sidebarWidth}
+          nodeCount={
+            editor ? morphCanvasNodeIds(editor.flow).length : 0
+          }
+          onReady={startMorphExpand}
+        />
+      ) : null}
       {linkNotice ? (
         <ShareToast
           message={linkNotice}
@@ -504,6 +592,7 @@ export function WorkflowApp({
         />
       ) : null}
     </div>
+    </TemplateMorphRoot>
     </BuildSessionProvider>
   );
 }

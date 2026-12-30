@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Search, X } from "lucide-react";
+import { motion } from "motion/react";
 import {
   useEffect,
   useId,
@@ -39,12 +40,18 @@ import {
   color,
   typeTint,
 } from "@/lib/experiments/workflow-canvas/tokens";
+import {
+  TEMPLATE_MORPH_SURFACE,
+  TEMPLATE_MORPH_TRANSITION,
+  morphStepLayoutId,
+} from "@/lib/experiments/workflow-canvas/template-morph";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
 
 type TemplatesModalProps = {
   open: boolean;
+  morphHold?: boolean;
   /** Pixels the sidebar occupies. The scrim starts to the right of it. */
   sidebarWidth: number;
   onOpenChange: (open: boolean) => void;
@@ -55,6 +62,7 @@ type TemplatesModalProps = {
 
 export function TemplatesModal({
   open,
+  morphHold = false,
   sidebarWidth,
   onOpenChange,
   onUseTemplate,
@@ -184,7 +192,10 @@ export function TemplatesModal({
           confirmSelected();
         }}
       >
-        <div className="shrink-0 pt-7 pl-3 pr-14 sm:px-8">
+        <div
+          className="shrink-0 pt-7 pl-3 pr-14 sm:px-8"
+          style={{ opacity: morphHold ? 0 : 1, transition: "opacity 160ms ease" }}
+        >
           <DialogTitle className="text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
             Start with a template
           </DialogTitle>
@@ -196,13 +207,20 @@ export function TemplatesModal({
         <button
           type="button"
           className={`absolute top-5 right-5 grid size-8 place-items-center rounded-[8px] hover:bg-[var(--field)] ${focusRing}`}
-          style={{ color: color.muted }}
           aria-label="Close"
+          style={{
+            color: color.muted,
+            opacity: morphHold ? 0 : 1,
+            transition: "opacity 160ms ease",
+          }}
           onClick={() => onOpenChange(false)}
         >
           <X size={16} strokeWidth={1.8} aria-hidden />
         </button>
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-3 pt-5 sm:px-8">
+        <div
+          className="flex shrink-0 flex-wrap items-center gap-2.5 px-3 pt-5 sm:px-8"
+          style={{ opacity: morphHold ? 0 : 1, transition: "opacity 160ms ease" }}
+        >
           <div
             className="flex h-10 w-full min-w-0 flex-1 basis-full items-center gap-2.5 rounded-[8px] border px-3 lg:w-auto lg:min-w-[200px] lg:basis-auto"
             style={{
@@ -274,7 +292,11 @@ export function TemplatesModal({
         </div>
         <div
           className="flex shrink-0 flex-wrap gap-2 border-b px-3 pt-3.5 pb-4 sm:px-8"
-          style={{ borderColor: color.border }}
+          style={{
+            borderColor: color.border,
+            opacity: morphHold ? 0 : 1,
+            transition: "opacity 160ms ease",
+          }}
           role="radiogroup"
           aria-label="Category"
         >
@@ -333,6 +355,8 @@ export function TemplatesModal({
                   key={template.id}
                   template={template}
                   selected={template.id === selectedId}
+                  morphHold={morphHold && template.id === selectedId}
+                  faded={morphHold && template.id !== selectedId}
                   onSelect={() => setPickedId(template.id)}
                   onOpen={() => onUseTemplate(template)}
                 />
@@ -342,7 +366,12 @@ export function TemplatesModal({
         </div>
         <div
           className="flex shrink-0 flex-wrap items-center gap-2 border-t px-3 py-3 sm:px-8 lg:h-[68px] lg:flex-nowrap"
-          style={{ borderColor: color.border, background: color.surface }}
+          style={{
+            borderColor: color.border,
+            background: color.surface,
+            opacity: morphHold ? 0 : 1,
+            transition: "opacity 160ms ease",
+          }}
         >
           <Button
             type="button"
@@ -442,18 +471,26 @@ function FilterSelect({
 function TemplateCard({
   template,
   selected,
+  morphHold,
+  faded = false,
   onSelect,
   onOpen,
 }: {
   template: WorkflowTemplate;
   selected: boolean;
+  morphHold: boolean;
+  faded?: boolean;
   onSelect: () => void;
   onOpen: () => void;
 }) {
   const summaryId = `${template.id}-summary`;
   const kinds = templatePreview(template);
+  const Card = morphHold ? motion.label : "label";
   return (
-    <label
+    <Card
+      data-template-card={template.id}
+      layoutId={morphHold ? TEMPLATE_MORPH_SURFACE : undefined}
+      transition={morphHold ? TEMPLATE_MORPH_TRANSITION : undefined}
       className={cn(
         "flex h-full cursor-pointer flex-col gap-[9px] rounded-[12px] border p-3.5",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)]",
@@ -461,6 +498,9 @@ function TemplateCard({
       style={{
         background: color.surface,
         borderColor: selected ? "var(--accent)" : color.border,
+        borderRadius: 12,
+        opacity: faded ? 0 : 1,
+        transition: "opacity 160ms ease",
         boxShadow: selected
           ? "0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent)"
           : undefined,
@@ -480,8 +520,9 @@ function TemplateCard({
         {template.category}. {template.description} {templateMeta(template)}.
       </span>
       <span aria-hidden className="flex flex-col gap-[9px]">
-        <FlowPreview kinds={kinds} />
+        <FlowPreview kinds={kinds} morphHold={morphHold} />
         <span
+          data-template-title=""
           className="text-[15px] leading-5 font-semibold"
           style={{ color: color.ink }}
         >
@@ -501,14 +542,16 @@ function TemplateCard({
           {templateMeta(template)}
         </span>
       </span>
-    </label>
+    </Card>
   );
 }
 
 function FlowPreview({
   kinds,
+  morphHold = false,
 }: {
   kinds: ReturnType<typeof templatePreview>;
+  morphHold?: boolean;
 }) {
   return (
     <span
@@ -529,12 +572,19 @@ function FlowPreview({
                 style={{ background: "var(--line-strong)" }}
               />
             ) : null}
-            <span
+            <motion.span
+              data-template-chip={index}
+              layoutId={morphHold ? morphStepLayoutId(index) : undefined}
+              transition={morphHold ? TEMPLATE_MORPH_TRANSITION : undefined}
               className="flex h-[26px] items-center rounded-[6px] px-2 text-[11px] font-semibold tracking-[0.04em] whitespace-nowrap uppercase shrink-0"
-              style={{ background: tint.tint, color: tint.ink }}
+              style={{
+                background: tint.tint,
+                color: tint.ink,
+                borderRadius: 6,
+              }}
             >
               {PREVIEW_LABEL[kind]}
-            </span>
+            </motion.span>
           </span>
         );
       })}
