@@ -522,7 +522,37 @@
   text-decoration-thickness: 1px;
 }
 
+[data-template-morph] {
+  overflow: visible;
+}
+
+@keyframes template-morph-node-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-workflow-canvas][data-morphing] .node-card {
+  position: relative;
+  z-index: 70;
+}
+
+[data-workflow-canvas][data-morphing] .node-card > * {
+  animation: template-morph-node-in 280ms 90ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-template-morph] {
+    display: none;
+  }
+
+  [data-workflow-canvas][data-morphing] .node-card > * {
+    animation: none;
+  }
+
   @keyframes popover-in {
     from {
       opacity: 0;
