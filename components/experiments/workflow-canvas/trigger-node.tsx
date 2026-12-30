@@ -43,6 +43,7 @@ type TriggerNodeCardProps = {
   diffNote?: string;
   onChooseTrigger?: () => void;
   triggerPickerOpen?: boolean;
+  morphLayoutId?: string;
 };
 
 export function TriggerNodeCard({
@@ -66,6 +67,7 @@ export function TriggerNodeCard({
   diffNote,
   onChooseTrigger,
   triggerPickerOpen = false,
+  morphLayoutId,
 }: TriggerNodeCardProps) {
   const tint = typeTint.trigger;
   const ticking = runState === "running";
@@ -78,6 +80,7 @@ export function TriggerNodeCard({
       data-replay={replayActive ? "active" : undefined}
     >
       <NodeShell
+        morphLayoutId={morphLayoutId}
         chip="Trigger"
         tintKey="trigger"
         selected={selected}

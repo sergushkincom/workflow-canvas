@@ -83,6 +83,7 @@ type ActionNodeCardProps = {
   onRetry?: () => void;
   /** When false, reopening the error during replay does not steal focus. */
   failureAutoFocus?: boolean;
+  morphLayoutId?: string;
 };
 
 export function ActionNodeCard({
@@ -111,6 +112,7 @@ export function ActionNodeCard({
   failureMessage,
   onRetry,
   failureAutoFocus = true,
+  morphLayoutId,
 }: ActionNodeCardProps) {
   const definition = getNodeType(node.nodeTypeId);
   const tintKey: TypeTintKey = definition?.tint ?? "neutral";
@@ -158,6 +160,7 @@ export function ActionNodeCard({
         style={{ width: node.width, maxWidth: "100%" }}
       >
       <NodeShell
+        morphLayoutId={morphLayoutId}
         chip={chip}
         tintKey={tintKey}
         selected={selected}

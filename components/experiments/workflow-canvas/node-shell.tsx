@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useId, type ReactNode } from "react";
 
 import { AutonomyBadge } from "./autonomy-badge";
@@ -17,6 +18,7 @@ import {
   typeTint,
   type TypeTintKey,
 } from "@/lib/experiments/workflow-canvas/tokens";
+import { TEMPLATE_MORPH_TRANSITION } from "@/lib/experiments/workflow-canvas/template-morph";
 
 function isTextEntry(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -52,6 +54,7 @@ type NodeShellProps = {
   diffNote?: string;
   autonomy: Autonomy;
   onAutonomyToggle?: () => void;
+  morphLayoutId?: string;
 };
 
 export function NodeShell({
@@ -75,6 +78,7 @@ export function NodeShell({
   diffNote,
   autonomy,
   onAutonomyToggle,
+  morphLayoutId,
 }: NodeShellProps) {
   const tint = typeTint[tintKey];
   const diff = diffKind ? planDiffTone[diffKind] : null;
@@ -169,7 +173,11 @@ export function NodeShell({
         </p>
       ) : null}
       <div className="relative w-full">
-        <article
+        <motion.article
+          layoutId={morphLayoutId}
+          layout={morphLayoutId ? true : undefined}
+          transition={morphLayoutId ? TEMPLATE_MORPH_TRANSITION : undefined}
+          data-morph-node=""
           role="option"
           aria-selected={selected}
           aria-disabled={dimmed || undefined}
@@ -218,6 +226,7 @@ export function NodeShell({
           data-selected={selected || undefined}
           data-failed={failed || undefined}
           style={{
+            borderRadius: 12,
             background: failed
               ? `linear-gradient(90deg, ${failure.wash}, ${color.surface} 42%)`
               : diff
@@ -243,7 +252,7 @@ export function NodeShell({
               }}
             />
           ) : null}
-        </article>
+        </motion.article>
         {!readOnly ? (
           <ResizeHandles
             width={width}

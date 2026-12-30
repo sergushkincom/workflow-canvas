@@ -63,6 +63,7 @@ type ConditionNodeCardProps = {
   onAssistantOpen?: () => void;
   onAssistantClose?: () => void;
   onAssistantMinimize?: () => void;
+  morphLayoutId?: string;
 };
 
 export function ConditionNodeCard({
@@ -93,6 +94,7 @@ export function ConditionNodeCard({
   onAssistantOpen,
   onAssistantClose,
   onAssistantMinimize,
+  morphLayoutId,
 }: ConditionNodeCardProps) {
   // A half-built row stays a quiet marker, including after a run whose
   // result is still on screen. It is hidden only while this step is executing.
@@ -128,6 +130,7 @@ export function ConditionNodeCard({
         style={{ width: node.width, maxWidth: "100%" }}
       >
         <NodeShell
+        morphLayoutId={morphLayoutId}
         chip="If / Else"
         tintKey="condition"
         selected={selected}
