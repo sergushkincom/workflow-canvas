@@ -17,12 +17,13 @@ describe("template morph mapping", () => {
     assert.ok(digest);
     const flow = materializeTemplate(digest);
     const targets = morphChipTargets(digest, flow);
-    assert.equal(targets.length, morphCanvasNodeIds(flow).length);
+    // The last chip is the classify step that closes every flow. It fades.
+    assert.equal(targets.length, morphCanvasNodeIds(flow).length + 1);
     assert.deepEqual(
       targets.map((target) =>
         "nodeIndex" in target ? target.nodeIndex : "fade",
       ),
-      morphCanvasNodeIds(flow).map((_, index) => index),
+      [...morphCanvasNodeIds(flow).map((_, index) => index), "fade"],
     );
   });
 

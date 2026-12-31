@@ -23,16 +23,19 @@ export const color = {
   surface: "#FFFFFF",
   border: "#E7E5E4",
   ink: "#1C1917",
-  muted: "#78716C",
-  faint: "#A8A29E",
+  /** Secondary text. 4.5:1 or better on every surface it sits on. */
+  muted: "#57534E",
+  /** Placeholders and quiet meta. Still text, so it clears 4.5:1 as well. */
+  faint: "#706A65",
   dashed: "#D6D3D1",
   field: "#F5F5F4",
 } as const;
 
+// Each ink is a label on its own tint, so every pair clears 4.5:1 (WCAG AA).
 export const typeTint = {
-  trigger: { tint: "#F4F1FE", ink: "#7C5CE0" },
-  condition: { tint: "#FDF3E3", ink: "#C98A2E" },
-  aiStep: { tint: "#EDF3FB", ink: "#3B72B8" },
+  trigger: { tint: "#F4F1FE", ink: "#6F4DD6" },
+  condition: { tint: "#FDF3E3", ink: "#94600F" },
+  aiStep: { tint: "#EDF3FB", ink: "#336AAF" },
   neutral: { tint: color.field, ink: color.muted },
 } as const;
 

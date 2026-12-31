@@ -23,6 +23,7 @@ import {
   isActionNode,
   isConditionNode,
   isNodeIncomplete,
+  stepCount,
 } from "./types";
 
 describe("workflow templates", () => {
@@ -72,8 +73,8 @@ describe("workflow templates", () => {
     const flow = materializeTemplate(triage!);
     assert.deepEqual(flow, structuredClone(initialFlowState.flow));
     assert.equal(incompleteStepCount(flow), 0);
-    assert.equal(templateStepCount(triage!), 3);
-    assert.equal(templateMeta(triage!), "3 steps · 2 min setup");
+    assert.equal(templateStepCount(triage!), 4);
+    assert.equal(templateMeta(triage!), "4 steps · 2 min setup");
   });
 
   test("other templates become editable steps, including action nodes", () => {
@@ -89,6 +90,7 @@ describe("workflow templates", () => {
       "trigger",
       "condition",
       "condition",
+      "ai",
     ]);
 
     const draft = TEMPLATES.find(
@@ -107,9 +109,19 @@ describe("workflow templates", () => {
       isActionNode(draftFlow.steps[1]) && draftFlow.steps[1].autonomy,
       "alone",
     );
-    assert.deepEqual(templatePreview(draft), ["trigger", "ai", "ai"]);
+    assert.deepEqual(templatePreview(draft), ["trigger", "ai", "ai", "ai"]);
+
+    for (const template of TEMPLATES) {
+      assert.equal(
+        templateStepCount(template),
+        stepCount(materializeTemplate(template)),
+        template.id,
+      );
+    }
 
     const blank = blankFlow();
+    assert.equal(stepCount(blank), 2);
+    assert.equal(stepCount(blank, false), 1);
     assert.equal(blank.steps.length, 0);
     assert.equal(blank.trigger.title, initialFlowState.flow.trigger.title);
     assert.equal(incompleteStepCount(blank), 0);

@@ -66,12 +66,6 @@ export type WorkflowTemplate = {
   /** ISO date. Newer sorts first. */
   createdAt: string;
   setupMinutes: number;
-  /**
-   * Optional chip row. When omitted, chips are derived from the steps.
-   * Triage includes the classify step the test run adds, which is not an
-   * editable node until the run starts.
-   */
-  preview?: PreviewKind[];
   steps: TemplateStep[];
 };
 
@@ -94,7 +88,6 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 100,
     createdAt: "2026-05-01",
     setupMinutes: 2,
-    preview: ["trigger", "condition", "action", "ai"],
     steps: [
       {
         kind: "condition",
@@ -503,9 +496,6 @@ export function templateNodeIds(template: WorkflowTemplate): string[] {
 }
 
 export function templatePreview(template: WorkflowTemplate): PreviewKind[] {
-  if (template.preview) {
-    return template.preview;
-  }
   const kinds: PreviewKind[] = ["trigger"];
   for (const step of template.steps) {
     if (step.kind === "condition") {
@@ -521,6 +511,8 @@ export function templatePreview(template: WorkflowTemplate): PreviewKind[] {
       kinds.push("action");
     }
   }
+  // Every flow opens with the seeded "Classify intent" step at the end.
+  kinds.push("ai");
   return kinds;
 }
 
@@ -540,13 +532,13 @@ export function previewTint(kind: PreviewKind): TypeTintKey {
 export const PREVIEW_LABEL: Record<PreviewKind, string> = {
   trigger: "Trigger",
   condition: "If",
-  ai: "AI step",
+  ai: "AI",
   action: "Action",
   data: "Data",
 };
 
 export function templateStepCount(template: WorkflowTemplate): number {
-  return 1 + template.steps.length;
+  return templatePreview(template).length;
 }
 
 export function templateMeta(template: WorkflowTemplate): string {

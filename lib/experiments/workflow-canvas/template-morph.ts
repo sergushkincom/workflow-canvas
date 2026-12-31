@@ -37,9 +37,9 @@ export type MorphChipTarget =
   | { chipIndex: number; fade: true };
 
 /**
- * Pair each preview chip with a canvas node. Extra chips, such as the
- * classify step on the triage card, fade instead of landing on a node
- * that is not on the canvas yet.
+ * Pair each preview chip with a canvas node. The last chip is the classify
+ * step that closes every flow. It is not one of the editable nodes, so it
+ * fades instead of landing on one.
  */
 export function morphChipTargets(
   template: WorkflowTemplate,

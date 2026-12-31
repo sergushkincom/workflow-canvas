@@ -172,6 +172,11 @@ export function incompleteStepCount(flow: Flow): number {
   return flow.steps.filter(isNodeIncomplete).length;
 }
 
-export function stepCount(flow: Flow): number {
-  return 1 + flow.steps.length;
+/**
+ * Steps the canvas draws: the trigger, the flow's own steps, and the seeded
+ * "Classify intent" step that closes every flow. That last one lives outside
+ * `flow`, and a skipped run or a plan comparison leaves it out.
+ */
+export function stepCount(flow: Flow, showClassify = true): number {
+  return 1 + flow.steps.length + (showClassify ? 1 : 0);
 }
