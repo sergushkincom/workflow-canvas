@@ -16,14 +16,15 @@ import {
 import {
   color,
   failure,
+  humanTint,
   typeTint,
 } from "@/lib/experiments/workflow-canvas/tokens";
 
 const KIND_INK: Record<TimelineKind, string> = {
-  trigger: typeTint.trigger.ink,
-  condition: typeTint.condition.ink,
+  trigger: typeTint.neutral.ink,
+  condition: typeTint.neutral.ink,
   action: typeTint.neutral.ink,
-  ai: typeTint.aiStep.ink,
+  ai: humanTint.ink,
 };
 
 function segmentFill(segment: TimelineSegment, active: boolean): string {

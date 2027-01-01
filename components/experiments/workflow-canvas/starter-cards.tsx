@@ -4,11 +4,11 @@ import {
   PREVIEW_LABEL,
   STARTER_CARDS,
   getTemplate,
-  previewTint,
   templatePreview,
+  templatePreviewAsks,
   type WorkflowTemplate,
 } from "@/lib/experiments/workflow-canvas/templates";
-import { color, typeTint } from "@/lib/experiments/workflow-canvas/tokens";
+import { color, stepTint } from "@/lib/experiments/workflow-canvas/tokens";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
@@ -27,6 +27,7 @@ export function StarterCards({
         }
         const descriptionId = `${card.templateId}-starter`;
         const kinds = templatePreview(template);
+        const asks = templatePreviewAsks(template);
         return (
           <button
             key={card.templateId}
@@ -43,7 +44,7 @@ export function StarterCards({
           >
             <span className="flex flex-wrap items-center gap-1" aria-hidden>
               {kinds.map((kind, index) => {
-                const tint = typeTint[previewTint(kind)];
+                const tint = stepTint(Boolean(asks[index]));
                 return (
                   <span
                     key={`${kind}-${index}`}

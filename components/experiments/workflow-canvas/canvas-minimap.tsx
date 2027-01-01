@@ -16,13 +16,14 @@ import {
 import {
   accent,
   color,
-  typeTint,
+  stepTint,
   type TypeTintKey,
 } from "@/lib/experiments/workflow-canvas/tokens";
 
 export type MinimapNode = CanvasNodeBox & {
   label: string;
   kind: TypeTintKey;
+  asksHuman?: boolean;
 };
 
 type CanvasMinimapProps = {
@@ -39,8 +40,8 @@ type CanvasMinimapProps = {
   onPanToWorld: (point: { x: number; y: number }) => void;
 };
 
-function kindTint(kind: TypeTintKey) {
-  return typeTint[kind];
+function kindTint(node: MinimapNode) {
+  return stepTint(Boolean(node.asksHuman));
 }
 
 export function CanvasMinimap({
@@ -150,7 +151,7 @@ export function CanvasMinimap({
           </svg>
           {nodes.map((node) => {
             const box = worldToMinimap(node, layout);
-            const tint = kindTint(node.kind);
+            const tint = kindTint(node);
             const active = node.id === activeId;
             return (
               <button

@@ -15,7 +15,7 @@ import {
   accent,
   color,
   failure,
-  typeTint,
+  stepTint,
   type TypeTintKey,
 } from "@/lib/experiments/workflow-canvas/tokens";
 import { TEMPLATE_MORPH_TRANSITION } from "@/lib/experiments/workflow-canvas/template-morph";
@@ -59,7 +59,6 @@ type NodeShellProps = {
 
 export function NodeShell({
   chip,
-  tintKey,
   selected,
   width,
   children,
@@ -80,7 +79,7 @@ export function NodeShell({
   onAutonomyToggle,
   morphLayoutId,
 }: NodeShellProps) {
-  const tint = typeTint[tintKey];
+  const tint = stepTint(autonomy === "ask");
   const diff = diffKind ? planDiffTone[diffKind] : null;
   const diffId = useId();
   const failedId = useId();

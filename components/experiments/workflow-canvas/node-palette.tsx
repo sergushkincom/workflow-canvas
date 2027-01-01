@@ -42,6 +42,7 @@ import {
 import { visibleRecentNodeTypes } from "@/lib/experiments/workflow-canvas/recent-nodes";
 import {
   color,
+  humanTint,
   tokenStyle,
   typeTint,
   type TypeTintKey,
@@ -129,7 +130,7 @@ export function NodePalette({
                   type="button"
                   aria-label={`Expand node palette, ${group.label}`}
                   className="focus-ring-icon flex size-6 items-center justify-center rounded-[6px] outline-none hover:bg-field"
-                  style={{ color: typeTint[group.tint].ink }}
+                  style={{ color: color.muted }}
                   onClick={() => setCollapsed(false)}
                 >
                   <PaletteGlyph name={group.icon} size={24} />
@@ -400,12 +401,13 @@ function DragHandle({ visible = false }: { visible?: boolean }) {
 
 export function PaletteIconTile({
   icon,
-  tintKey,
+  asksHuman = false,
 }: {
   icon: PaletteIconName;
-  tintKey: TypeTintKey;
+  tintKey?: TypeTintKey;
+  asksHuman?: boolean;
 }) {
-  const tint = typeTint[tintKey];
+  const tint = asksHuman ? humanTint : typeTint.neutral;
   return (
     <span
       className="flex shrink-0 items-center justify-center"
