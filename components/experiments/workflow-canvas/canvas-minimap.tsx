@@ -57,7 +57,9 @@ export function CanvasMinimap({
   onPanToWorld,
 }: CanvasMinimapProps) {
   const labelId = useId();
-  const [mapOpen, setMapOpen] = useState(true);
+  // The map covers the step fields on a phone, so it waits for a tap there.
+  const [phoneMapOpen, setPhoneMapOpen] = useState(false);
+  const mapOpen = !compact || phoneMapOpen;
   const mapWidth = compact ? 112 : 148;
   const mapHeight = compact ? 78 : 104;
   const world = useMemo(() => {
@@ -193,7 +195,7 @@ export function CanvasMinimap({
               className="focus-ring h-6 rounded-[6px] px-1.5 text-[11px] font-medium"
               style={{ color: color.ink, background: color.field }}
               aria-expanded={mapOpen}
-              onClick={() => setMapOpen((open) => !open)}
+              onClick={() => setPhoneMapOpen((open) => !open)}
             >
               {mapOpen ? "Hide map" : "Map"}
             </button>
