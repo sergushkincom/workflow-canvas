@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { ActionAskControl, AutonomyControl } from "./autonomy-control";
 import { PlanChangeLink } from "./plan-change-link";
 import { Button } from "@/components/ui/button";
@@ -193,6 +195,8 @@ export function TopBar({
       : stepLabel;
 
   const doneStale = resultsStale && runPhase === "done";
+  // Only matters below 768px, where the controls would take a fifth of the screen.
+  const [controlsOpen, setControlsOpen] = useState(false);
 
   return (
     <header
@@ -214,82 +218,108 @@ export function TopBar({
         >
           {planChange
             ? "Revised"
-            : savedInBrowser
-              ? "Draft · saved in this browser"
-              : "Draft"}
+            : "Draft"}
+          {savedInBrowser && !planChange ? (
+            <span
+              className={`whitespace-pre ${controlsOpen ? "" : "max-md:sr-only"}`}
+            >
+              {" · saved in this browser"}
+            </span>
+          ) : null}
         </span>
       </div>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-        {showPlanChangeLink ? <PlanChangeLink /> : null}
-        {planChange ? null : (
-          <>
-            <AutonomyControl
-              value={askBelow}
-              disabled={askBelowDisabled}
-              onChange={onAskBelow}
-            />
-            <ActionAskControl
-              value={actionAsk}
-              disabled={actionAskDisabled}
-              onChange={onActionAsk}
-            />
-            {onToggleHelper ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-                style={{ background: color.field, color: color.ink }}
-                aria-expanded={helperOpen}
-                aria-controls="build-helper"
-                aria-describedby="build-helper-desc"
-                title={BUILD_HELPER_DESCRIPTION}
-                onClick={onToggleHelper}
-              >
-                {BUILD_HELPER_LABEL}
-              </Button>
-            ) : null}
-            <span id="build-helper-desc" className="sr-only">
-              {BUILD_HELPER_DESCRIPTION}
-            </span>
-            {onOpenTemplates ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-                style={{ background: color.field, color: color.ink }}
-                aria-haspopup="dialog"
-                onClick={onOpenTemplates}
-              >
-                Templates
-              </Button>
-            ) : null}
-            {onCopyLink ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
-                style={{ background: color.field, color: color.ink }}
-                onClick={onCopyLink}
-              >
-                Copy link
-              </Button>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2 max-md:hidden">
-              <RunActions
-                runPhase={runPhase}
-                incompleteCount={incompleteCount}
-                resultsStale={resultsStale}
-                onTestRun={onTestRun}
-                onStop={onStop}
+      {planChange ? null : (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="order-3 h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none md:hidden"
+          style={{ background: color.field, color: color.ink }}
+          aria-expanded={controlsOpen}
+          aria-controls="workflow-controls"
+          onClick={() => setControlsOpen((open) => !open)}
+        >
+          Controls
+        </Button>
+      )}
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 max-md:contents">
+        <div
+          id="workflow-controls"
+          className={`min-w-0 md:contents max-md:order-4 max-md:flex max-md:w-full max-md:flex-wrap max-md:items-center max-md:gap-2 ${
+            controlsOpen || planChange ? "" : "max-md:hidden"
+          }`}
+        >
+          {showPlanChangeLink ? <PlanChangeLink /> : null}
+          {planChange ? null : (
+            <>
+              <AutonomyControl
+                value={askBelow}
+                disabled={askBelowDisabled}
+                onChange={onAskBelow}
               />
-            </div>
-          </>
-        )}
+              <ActionAskControl
+                value={actionAsk}
+                disabled={actionAskDisabled}
+                onChange={onActionAsk}
+              />
+              {onToggleHelper ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                  style={{ background: color.field, color: color.ink }}
+                  aria-expanded={helperOpen}
+                  aria-controls="build-helper"
+                  aria-describedby="build-helper-desc"
+                  title={BUILD_HELPER_DESCRIPTION}
+                  onClick={onToggleHelper}
+                >
+                  {BUILD_HELPER_LABEL}
+                </Button>
+              ) : null}
+              <span id="build-helper-desc" className="sr-only">
+                {BUILD_HELPER_DESCRIPTION}
+              </span>
+              {onOpenTemplates ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                  style={{ background: color.field, color: color.ink }}
+                  aria-haspopup="dialog"
+                  onClick={onOpenTemplates}
+                >
+                  Templates
+                </Button>
+              ) : null}
+              {onCopyLink ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 shrink-0 rounded-[6px] px-2.5 text-[12px] font-medium shadow-none"
+                  style={{ background: color.field, color: color.ink }}
+                  onClick={onCopyLink}
+                >
+                  Copy link
+                </Button>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+                <RunActions
+                  runPhase={runPhase}
+                  incompleteCount={incompleteCount}
+                  resultsStale={resultsStale}
+                  onTestRun={onTestRun}
+                  onStop={onStop}
+                />
+              </div>
+            </>
+          )}
+        </div>
         <p
-          className="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[12px] font-medium"
+          className="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[12px] font-medium max-md:order-2 max-md:ml-auto"
           style={{ background: color.field, color: color.muted }}
         >
           {planChange

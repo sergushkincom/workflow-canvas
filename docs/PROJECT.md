@@ -28,7 +28,7 @@ The top bar and the template cards count the steps the canvas draws: the trigger
 
 ## Narrow screens
 
-Below 768px the template picker is a sheet beside the sidebar, above the site footer. Search, filters, and the footer stay clear of the cards. Each step sizes to the canvas column, and Test run and the node palette sit on a bar at the bottom. From 768px to 1023px the picker stays a centered dialog: the search has its own row, and the footer wraps onto two rows. At 1024px and wider the picker is the single-row dialog.
+Below 768px the template picker is a sheet beside the sidebar, above the site footer. Search, filters, and the footer stay clear of the cards. Each step sizes to the canvas column, and Test run and the node palette sit on a bar at the bottom. The top bar keeps the title, the draft badge, and the step count; “Controls” opens the rest (Ask me below, Action steps, Help me build, Copy link). The minimap starts closed behind “Map”. From 768px to 1023px the picker stays a centered dialog: the search has its own row, and the footer wraps onto two rows. At 1024px and wider the picker is the single-row dialog.
 
 ## Plan change
 

@@ -72,7 +72,6 @@ test.describe("phone", () => {
     const minimap = page.locator("[data-canvas-minimap]");
     const palette = page.getByRole("button", { name: "Node palette" });
     await expect(minimap).toBeVisible();
-    await minimap.getByRole("button", { name: "Hide map" }).click();
     await expect(page.locator("[data-minimap-node]")).toHaveCount(0);
     await minimap.getByRole("button", { name: "Map" }).click();
     await expect(page.locator("[data-minimap-node]")).toHaveCount(4);
