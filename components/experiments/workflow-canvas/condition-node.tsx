@@ -101,7 +101,7 @@ export function ConditionNodeCard({
   const incomplete = isNodeIncomplete(node) && runState !== "running";
   const menu = useChipMenu();
   const skipped = runState === "skipped";
-  const tint = typeTint.condition;
+  const tint = typeTint.neutral;
   const ticking = runState === "running";
   const sparklesRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<NodeTitleHandle>(null);

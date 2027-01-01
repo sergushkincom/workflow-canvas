@@ -24,11 +24,7 @@ import {
 } from "@/lib/experiments/workflow-canvas/run-machine";
 import { STILL_AFTER_MS } from "@/lib/experiments/workflow-canvas/run-timings";
 import type { PlanDiffKind } from "@/lib/experiments/workflow-canvas/plan-change";
-import {
-  accent,
-  color,
-  type TypeTintKey,
-} from "@/lib/experiments/workflow-canvas/tokens";
+import { accent, color } from "@/lib/experiments/workflow-canvas/tokens";
 import {
   stepDefaultName,
   stepDisplayName,
@@ -115,7 +111,6 @@ export function ActionNodeCard({
   morphLayoutId,
 }: ActionNodeCardProps) {
   const definition = getNodeType(node.nodeTypeId);
-  const tintKey: TypeTintKey = definition?.tint ?? "neutral";
   const icon = definition?.icon ?? "Search";
   const chip = definition ? nodeTypeChip(definition.group) : "Action";
   const titleRef = useRef<NodeTitleHandle>(null);
@@ -162,7 +157,7 @@ export function ActionNodeCard({
       <NodeShell
         morphLayoutId={morphLayoutId}
         chip={chip}
-        tintKey={tintKey}
+        tintKey={definition?.tint ?? "neutral"}
         selected={selected}
         width={node.width}
         onSelect={onSelect}
@@ -193,7 +188,7 @@ export function ActionNodeCard({
         }
       >
         <div className="flex items-center gap-2.5" style={{ padding: 16 }}>
-          <PaletteIconTile icon={icon} tintKey={tintKey} />
+          <PaletteIconTile icon={icon} asksHuman={node.autonomy === "ask"} />
           <span className="min-w-0 flex-1 text-left">
             <NodeTitle
               ref={titleRef}

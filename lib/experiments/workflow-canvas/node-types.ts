@@ -306,6 +306,23 @@ export function nodeTypeIsTrigger(id: string): boolean {
   return getNodeType(id)?.group === "Triggers";
 }
 
+/** Icon for a canvas trigger. Falls back to the ticket mark on the seeded flow. */
+export function triggerIconName(
+  nodeTypeId: string | undefined,
+  title: string,
+): PaletteIconName {
+  if (nodeTypeId) {
+    const chosen = getNodeType(nodeTypeId);
+    if (chosen?.group === "Triggers") {
+      return chosen.icon;
+    }
+  }
+  const byTitle = NODE_TYPES.find(
+    (nodeType) => nodeType.group === "Triggers" && nodeType.title === title,
+  );
+  return byTitle?.icon ?? "Ticket";
+}
+
 export function groupNodeTypes(types: readonly NodeTypeDef[]): NodeGroup[] {
   return NODE_GROUPS.flatMap((group) => {
     const matched = types.filter((nodeType) => nodeType.group === group.label);

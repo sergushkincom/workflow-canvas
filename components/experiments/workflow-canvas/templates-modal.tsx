@@ -28,17 +28,20 @@ import {
   TEMPLATE_SORTS,
   categoryCounts,
   filterTemplates,
-  previewTint,
   templateAppOptions,
+  templateHumanLine,
+  templateHumanStops,
   templateMeta,
   templatePreview,
+  templatePreviewAsks,
   type TemplateCategory,
   type TemplateSort,
   type WorkflowTemplate,
 } from "@/lib/experiments/workflow-canvas/templates";
 import {
   color,
-  typeTint,
+  humanTint,
+  stepTint,
 } from "@/lib/experiments/workflow-canvas/tokens";
 import {
   TEMPLATE_MORPH_SURFACE,
@@ -158,7 +161,7 @@ export function TemplatesModal({
               }
             : {
                 left: `calc(50% + ${sidebarWidth / 2}px)`,
-                width: `min(1000px, calc(100vw - ${sidebarWidth}px - 2rem))`,
+                width: `min(1120px, calc(100vw - ${sidebarWidth}px - 2rem))`,
               }),
           boxShadow:
             "0 2px 4px color-mix(in srgb, var(--ink) 4%, transparent), 0 24px 64px -12px color-mix(in srgb, var(--ink) 28%, transparent)",
@@ -193,10 +196,10 @@ export function TemplatesModal({
         }}
       >
         <div
-          className="shrink-0 pt-7 pl-3 pr-14 sm:px-8"
+          className="shrink-0 pt-4 pl-3 pr-14 sm:px-8 sm:pt-7"
           style={{ opacity: morphHold ? 0 : 1, transition: "opacity 160ms ease" }}
         >
-          <DialogTitle className="text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
+          <DialogTitle className="text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink sm:text-[24px] sm:leading-8">
             Start with a template
           </DialogTitle>
           <DialogDescription className="mt-1 text-[14px] text-ink-2">
@@ -218,7 +221,7 @@ export function TemplatesModal({
           <X size={16} strokeWidth={1.8} aria-hidden />
         </button>
         <div
-          className="flex shrink-0 flex-wrap items-center gap-2.5 px-3 pt-5 sm:px-8"
+          className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-3 sm:gap-2.5 sm:px-8 sm:pt-5"
           style={{ opacity: morphHold ? 0 : 1, transition: "opacity 160ms ease" }}
         >
           <div
@@ -244,7 +247,7 @@ export function TemplatesModal({
               ref={searchRef}
               type="search"
               value={query}
-              placeholder='Search templates or apps, e.g. "Email"'
+              placeholder="Search templates or apps"
               autoComplete="off"
               className="h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3"
               style={{ color: color.ink }}
@@ -291,7 +294,7 @@ export function TemplatesModal({
           </FilterSelect>
         </div>
         <div
-          className="flex shrink-0 flex-wrap gap-2 border-b px-3 pt-3.5 pb-4 sm:px-8"
+          className="flex shrink-0 gap-2 overflow-x-auto border-b px-3 pt-2.5 pb-3 sm:flex-wrap sm:overflow-visible sm:px-8 sm:pt-3.5 sm:pb-4"
           style={{
             borderColor: color.border,
             opacity: morphHold ? 0 : 1,
@@ -306,7 +309,7 @@ export function TemplatesModal({
               <label
                 key={item.id}
                 className={cn(
-                  "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
+                  "inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium",
                   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)]",
                 )}
                 style={{
@@ -346,21 +349,45 @@ export function TemplatesModal({
             </p>
           ) : (
             <div
-              className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)] lg:items-start"
               role="radiogroup"
               aria-label="Templates"
             >
-              {results.map((template) => (
-                <TemplateCard
-                  key={template.id}
-                  template={template}
-                  selected={template.id === selectedId}
-                  morphHold={morphHold && template.id === selectedId}
-                  faded={morphHold && template.id !== selectedId}
-                  onSelect={() => setPickedId(template.id)}
-                  onOpen={() => onUseTemplate(template)}
+              {selected ? (
+                <FeaturedTemplate
+                  template={selected}
+                  morphHold={morphHold}
+                  onSelect={() => setPickedId(selected.id)}
+                  onOpen={() => onUseTemplate(selected)}
                 />
-              ))}
+              ) : null}
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <p
+                  className="px-1 text-[12px] font-medium"
+                  style={{ color: color.muted }}
+                >
+                  Other templates
+                </p>
+                {results
+                  .filter((template) => template.id !== selectedId)
+                  .map((template) => (
+                    <TemplateRow
+                      key={template.id}
+                      template={template}
+                      faded={morphHold}
+                      onSelect={() => setPickedId(template.id)}
+                      onOpen={() => onUseTemplate(template)}
+                    />
+                  ))}
+                {results.length === 1 ? (
+                  <p
+                    className="px-1 text-[13px] leading-[1.4]"
+                    style={{ color: color.muted }}
+                  >
+                    This is the only match.
+                  </p>
+                ) : null}
+              </div>
             </div>
           )}
         </div>
@@ -434,7 +461,7 @@ function FilterSelect({
   const [focused, setFocused] = useState(false);
   return (
     <div
-      className="relative flex h-10 items-center gap-2 rounded-[8px] border pr-8 pl-3 max-md:w-full"
+      className="relative flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[8px] border pr-8 pl-3 md:w-auto md:flex-none"
       style={{
         borderColor: focused ? "var(--accent)" : color.border,
         boxShadow: focused
@@ -468,42 +495,136 @@ function FilterSelect({
   );
 }
 
-function TemplateCard({
+function FeaturedTemplate({
   template,
-  selected,
   morphHold,
-  faded = false,
   onSelect,
   onOpen,
 }: {
   template: WorkflowTemplate;
-  selected: boolean;
   morphHold: boolean;
-  faded?: boolean;
   onSelect: () => void;
   onOpen: () => void;
 }) {
   const summaryId = `${template.id}-summary`;
   const kinds = templatePreview(template);
-  const Card = morphHold ? motion.label : "label";
+  const asks = templatePreviewAsks(template);
+  const stops = templateHumanStops(template);
+  const Sheet = morphHold ? motion.label : "label";
   return (
-    <Card
+    <Sheet
       data-template-card={template.id}
       layoutId={morphHold ? TEMPLATE_MORPH_SURFACE : undefined}
       transition={morphHold ? TEMPLATE_MORPH_TRANSITION : undefined}
+      className="paper-sheet relative flex cursor-pointer flex-col gap-2.5 p-3 sm:gap-3 sm:p-5"
+      onDoubleClick={onOpen}
+    >
+      <PaperFold />
+      <input
+        type="radio"
+        name="workflow-template"
+        className="sr-only"
+        checked
+        aria-label={template.name}
+        aria-describedby={summaryId}
+        onChange={onSelect}
+      />
+      <span id={summaryId} className="sr-only">
+        {template.category}. {template.description} {template.exampleRequest}.{" "}
+        {templateHumanLine(template)}. {templateMeta(template)}.
+      </span>
+      <span className="flex items-start justify-between gap-3 pr-6">
+        <span className="min-w-0">
+          <span
+            className="text-[11px] font-medium tracking-[0.04em] uppercase"
+            style={{ color: color.muted }}
+          >
+            {template.category}
+          </span>
+          <span
+            data-template-title=""
+            className="mt-1 block text-[16px] leading-5 font-semibold sm:text-[18px] sm:leading-6"
+            style={{ color: color.ink }}
+          >
+            {template.name}
+          </span>
+        </span>
+        <AppBadges ids={template.badges} />
+      </span>
+      <span
+        className="line-clamp-1 text-[13px] leading-[18px] sm:line-clamp-2"
+        style={{ color: color.muted }}
+      >
+        {template.description}
+      </span>
+      <span
+        className="rounded-[8px] border px-3 py-2.5"
+        style={{ borderColor: color.border, background: color.surface }}
+      >
+        <span
+          className="block text-[11px] font-medium tracking-[0.04em] uppercase"
+          style={{ color: color.faint }}
+        >
+          Example request
+        </span>
+        <span
+          className="mt-1 block text-[12px]"
+          style={{ color: color.muted }}
+        >
+          {template.exampleFrom}
+        </span>
+        <span
+          className="mt-0.5 block text-[14px] leading-5 font-medium"
+          style={{ color: color.ink }}
+        >
+          {template.exampleRequest}
+        </span>
+      </span>
+      <span
+        className="rounded-[8px] px-3 py-2.5"
+        style={{ background: humanTint.tint, color: humanTint.ink }}
+      >
+        <span className="block text-[11px] font-medium tracking-[0.04em] uppercase">
+          Where a person decides
+        </span>
+        <span className="mt-1 block text-[13px] leading-[18px] font-medium">
+          {templateHumanLine(template)}
+        </span>
+        <span className="mt-1 hidden text-[12px] leading-[1.4] sm:block">
+          {stops.map((stop) => `${stop.title}: ${stop.detail}`).join(" · ")}
+        </span>
+      </span>
+      <FlowPreview kinds={kinds} asks={asks} morphHold={morphHold} />
+      <span className="text-[12px]" style={{ color: color.faint }}>
+        {templateMeta(template)}
+      </span>
+    </Sheet>
+  );
+}
+
+function TemplateRow({
+  template,
+  faded,
+  onSelect,
+  onOpen,
+}: {
+  template: WorkflowTemplate;
+  faded: boolean;
+  onSelect: () => void;
+  onOpen: () => void;
+}) {
+  const summaryId = `${template.id}-summary`;
+  return (
+    <label
       className={cn(
-        "flex h-full cursor-pointer flex-col gap-[9px] rounded-[12px] border p-3.5",
+        "flex cursor-pointer flex-col gap-0.5 rounded-[8px] border px-3 py-2.5",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)]",
       )}
       style={{
         background: color.surface,
-        borderColor: selected ? "var(--accent)" : color.border,
-        borderRadius: 12,
+        borderColor: color.border,
         opacity: faded ? 0 : 1,
         transition: "opacity 160ms ease",
-        boxShadow: selected
-          ? "0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent)"
-          : undefined,
       }}
       onDoubleClick={onOpen}
     >
@@ -511,59 +632,47 @@ function TemplateCard({
         type="radio"
         name="workflow-template"
         className="sr-only"
-        checked={selected}
+        checked={false}
         aria-label={template.name}
         aria-describedby={summaryId}
         onChange={onSelect}
       />
       <span id={summaryId} className="sr-only">
-        {template.category}. {template.description} {templateMeta(template)}.
+        {template.category}. {template.description} {template.exampleRequest}.{" "}
+        {templateHumanLine(template)}.
       </span>
-      <span aria-hidden className="flex flex-col gap-[9px]">
-        <FlowPreview kinds={kinds} morphHold={morphHold} />
-        <span
-          data-template-title=""
-          className="text-[15px] leading-5 font-semibold"
-          style={{ color: color.ink }}
-        >
-          {template.name}
-        </span>
-        <span
-          className="line-clamp-2 min-h-[36px] text-[13px] leading-[18px]"
-          style={{ color: color.muted }}
-        >
-          {template.description}
-        </span>
-        <span
-          className="mt-auto flex items-center gap-2 text-[12px]"
-          style={{ color: color.faint }}
-        >
-          <AppBadges ids={template.badges} />
-          {templateMeta(template)}
-        </span>
+      <span
+        className="text-[13px] leading-5 font-semibold"
+        style={{ color: color.ink }}
+      >
+        {template.name}
       </span>
-    </Card>
+      <span
+        className="line-clamp-2 text-[12px] leading-[1.4]"
+        style={{ color: color.muted }}
+      >
+        {template.exampleRequest}
+      </span>
+      <span className="text-[12px]" style={{ color: humanTint.ink }}>
+        {templateHumanLine(template)}
+      </span>
+    </label>
   );
 }
 
 function FlowPreview({
   kinds,
+  asks,
   morphHold = false,
 }: {
   kinds: ReturnType<typeof templatePreview>;
+  asks: boolean[];
   morphHold?: boolean;
 }) {
   return (
-    <span
-      className="flex min-h-14 flex-wrap content-center items-center justify-center gap-1.5 rounded-[8px] px-1 py-2"
-      style={{
-        backgroundColor: "var(--page)",
-        backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
-        backgroundSize: "12px 12px",
-      }}
-    >
+    <span className="flex flex-wrap content-center items-center gap-1.5">
       {kinds.map((kind, index) => {
-        const tint = typeTint[previewTint(kind)];
+        const tint = stepTint(Boolean(asks[index]));
         return (
           <span key={`${kind}-${index}`} className="flex items-center gap-1.5">
             {index > 0 ? (
@@ -597,15 +706,14 @@ function AppBadges({ ids }: { ids: string[] }) {
     <span className="flex">
       {ids.slice(0, 3).map((id, index) => {
         const definition = getNodeType(id);
-        const tint = typeTint[definition?.tint ?? "neutral"];
         const letter = (definition?.title ?? "?").slice(0, 1).toUpperCase();
         return (
           <span
             key={id}
             className="grid size-5 place-items-center rounded-[6px] border-2 text-[11px] leading-none font-bold"
             style={{
-              background: tint.tint,
-              color: tint.ink,
+              background: color.field,
+              color: color.muted,
               borderColor: color.surface,
               marginLeft: index === 0 ? 0 : -4,
             }}
@@ -615,5 +723,32 @@ function AppBadges({ ids }: { ids: string[] }) {
         );
       })}
     </span>
+  );
+}
+
+function PaperFold() {
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute top-0 right-0"
+      width="36"
+      height="36"
+      viewBox="0 0 36 36"
+    >
+      <path d="M0 0h36v36L0 0z" fill="var(--page)" />
+      <path
+        d="M0 0l36 36"
+        fill="none"
+        stroke="#D6D3D1"
+        strokeWidth="1"
+      />
+      <path d="M1 1h34L18 16 1 1z" fill="#E7E2DA" />
+      <path
+        d="M1 1h34"
+        fill="none"
+        stroke="#E7E5E4"
+        strokeWidth="1"
+      />
+    </svg>
   );
 }

@@ -13,9 +13,12 @@ import {
   getTemplate,
   materializeTemplate,
   resolveDirectOpen,
+  templateHumanLine,
+  templateHumanStops,
   templateMeta,
   templateNodeIds,
   templatePreview,
+  templatePreviewAsks,
   templateStepCount,
 } from "./templates";
 import {
@@ -35,6 +38,15 @@ describe("workflow templates", () => {
 
     for (const template of TEMPLATES) {
       assert.ok(getNodeType(template.triggerId), template.triggerId);
+      assert.ok(template.exampleFrom.length > 0, template.id);
+      assert.ok(template.exampleRequest.length > 0, template.id);
+      assert.equal(
+        templatePreviewAsks(template).length,
+        templatePreview(template).length,
+        template.id,
+      );
+      assert.ok(templateHumanStops(template).length > 0, template.id);
+      assert.match(templateHumanLine(template), /^Asks you at /);
       for (const nodeTypeId of templateNodeIds(template)) {
         assert.ok(getNodeType(nodeTypeId), `${template.id} ${nodeTypeId}`);
       }
@@ -75,6 +87,14 @@ describe("workflow templates", () => {
     assert.equal(incompleteStepCount(flow), 0);
     assert.equal(templateStepCount(triage!), 4);
     assert.equal(templateMeta(triage!), "4 steps · 2 min setup");
+    assert.equal(
+      triage!.exampleRequest,
+      "Charged twice for the September invoice",
+    );
+    assert.deepEqual(
+      templateHumanStops(triage!).map((stop) => stop.title),
+      ["Send email", "Classify intent"],
+    );
   });
 
   test("other templates become editable steps, including action nodes", () => {
