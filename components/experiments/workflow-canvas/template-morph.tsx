@@ -18,7 +18,6 @@ import {
 } from "@/lib/experiments/workflow-canvas/template-morph";
 import {
   PREVIEW_LABEL,
-  previewTint,
   type PreviewKind,
 } from "@/lib/experiments/workflow-canvas/templates";
 import { typeTint } from "@/lib/experiments/workflow-canvas/tokens";
@@ -90,7 +89,7 @@ export function TemplateMorphLayer({
             if (!chip || index < nodeCount) {
               return null;
             }
-            const tint = typeTint[previewTint(kind)];
+            const tint = typeTint.neutral;
             return (
               <motion.span
                 key={`fade-${kind}-${index}`}

@@ -23,7 +23,7 @@ import {
   color,
   NODE_WIDTH,
   tokenStyle,
-  typeTint,
+  stepTint,
 } from "@/lib/experiments/workflow-canvas/tokens";
 
 type AiStepNodeProps = {
@@ -108,7 +108,7 @@ export function AiStepNode({
     return () => window.clearInterval(id);
   }, [ticking, startedAt]);
 
-  const tint = typeTint.aiStep;
+  const tint = stepTint(autonomy === "ask");
   const decisionElapsed = () =>
     startedAt != null ? Date.now() - startedAt : liveRef.current;
 

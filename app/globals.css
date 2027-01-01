@@ -90,6 +90,25 @@
   background-size: 22px 22px;
 }
 
+/* Featured template: a paper sheet with one folded corner. Hand-built,
+   not a copy of the Cult UI card. */
+.paper-sheet {
+  background: #fffefb;
+  border: 1px solid var(--line);
+  border-radius: 2px 2px 10px 10px;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent),
+    0 10px 24px -16px color-mix(in srgb, var(--ink) 28%, transparent);
+  clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%);
+}
+
+.paper-sheet:has(:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent),
+    0 10px 24px -16px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
 /* Phone: the template picker fills the column beside the sidebar and stops
    above the site footer. Wider screens keep the centered dialog. */
 @media (max-width: 767px) {

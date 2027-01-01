@@ -1,5 +1,6 @@
-// Type tints say what a step is. The accent says what the system is doing.
-// These two sets never borrow from each other.
+// Step type is named in the chip, not painted. Colour is reserved for a
+// step that waits on a person. The accent still marks selection, focus,
+// running, and the primary button.
 
 /** State accent — selection, focus, running underline, confidence, pulse, primary CTA */
 export const accent = "#0B7285";
@@ -32,12 +33,24 @@ export const color = {
 } as const;
 
 // Each ink is a label on its own tint, so every pair clears 4.5:1 (WCAG AA).
+// Trigger, condition, and AI used to have their own pastels. They now share
+// the neutral pair so the canvas stays quiet until a person is asked.
 export const typeTint = {
-  trigger: { tint: "#F4F1FE", ink: "#6F4DD6" },
-  condition: { tint: "#FDF3E3", ink: "#94600F" },
-  aiStep: { tint: "#EDF3FB", ink: "#336AAF" },
+  trigger: { tint: color.field, ink: color.muted },
+  condition: { tint: color.field, ink: color.muted },
+  aiStep: { tint: color.field, ink: color.muted },
   neutral: { tint: color.field, ink: color.muted },
 } as const;
+
+/** A step that waits for a person. Same teal as the Asks you badge. */
+export const humanTint = {
+  tint: "#E6F3F5",
+  ink: accent,
+} as const;
+
+export function stepTint(asksHuman: boolean) {
+  return asksHuman ? humanTint : typeTint.neutral;
+}
 
 export type TypeTintKey = keyof typeof typeTint;
 

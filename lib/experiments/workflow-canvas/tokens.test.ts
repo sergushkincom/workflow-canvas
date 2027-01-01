@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { accent, color, typeTint } from "./tokens";
+import { accent, color, humanTint, typeTint } from "./tokens";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((start) => {
@@ -38,5 +38,10 @@ describe("token contrast", () => {
   test("type inks never borrow the state accent", () => {
     const inks: string[] = Object.values(typeTint).map(({ ink }) => ink);
     assert.ok(!inks.includes(accent));
+  });
+
+  test("a step that asks a person reads on the human tint", () => {
+    assert.ok(contrast(humanTint.ink, humanTint.tint) >= AA);
+    assert.equal(humanTint.ink, accent);
   });
 });

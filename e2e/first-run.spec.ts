@@ -125,7 +125,7 @@ test("new user filters templates and edits the one they pick", async ({
   await dialog.getByLabel("Apps").selectOption({ label: "Any" });
   await dialog.getByLabel("Sort").selectOption({ label: "Name" });
   await expect(
-    dialog.getByRole("radiogroup", { name: "Templates" }).getByRole("radio").first(),
+    dialog.getByRole("radiogroup", { name: "Templates" }).getByRole("radio").nth(1),
   ).toHaveAttribute("aria-label", "Alert on failed payments");
 
   await dialog
@@ -233,6 +233,13 @@ async function expectPickerFits(page: Page) {
     { exact: true },
   );
   await expect(description).toBeVisible();
+  const featured = dialog.locator("[data-template-card]");
+  await expect(
+    featured.getByText("Charged twice for the September invoice", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    featured.getByText("Asks you at Send email, Classify intent", { exact: true }),
+  ).toBeVisible();
   const descriptionBox = await box(description);
   const scratch = await box(
     dialog.getByRole("button", { name: "Start from scratch" }),
@@ -249,12 +256,14 @@ async function expectPickerFits(page: Page) {
   expect(descriptionBox.x + descriptionBox.width).toBeLessThanOrEqual(
     dialogBox.x + dialogBox.width + 1,
   );
-  const chip = dialog.getByText("AI", { exact: true }).first();
-  const chipBox = await box(chip);
-  expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(
+  const example = dialog
+    .locator("[data-template-card]")
+    .getByText("Charged twice for the September invoice", { exact: true });
+  await example.scrollIntoViewIfNeeded();
+  const exampleBox = await box(example);
+  expect(exampleBox.x + exampleBox.width).toBeLessThanOrEqual(
     dialogBox.x + dialogBox.width + 1,
   );
-  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(scratch.y + 1);
 }
 
 async function expectNoPageScroll(page: Page) {

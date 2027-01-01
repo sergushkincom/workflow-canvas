@@ -67,6 +67,10 @@ export type WorkflowTemplate = {
   createdAt: string;
   setupMinutes: number;
   steps: TemplateStep[];
+  /** Who or what arrives, in the words a person would actually see. */
+  exampleFrom: string;
+  /** The concrete request this flow is built around. */
+  exampleRequest: string;
 };
 
 const seedRows: TemplateConditionRow[] = SEED_CONDITION.rows.map((row) => ({
@@ -88,6 +92,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 100,
     createdAt: "2026-05-01",
     setupMinutes: 2,
+    exampleFrom: "Nadia Brandt · Email",
+    exampleRequest: "Charged twice for the September invoice",
     steps: [
       {
         kind: "condition",
@@ -108,6 +114,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 90,
     createdAt: "2026-06-01",
     setupMinutes: 3,
+    exampleFrom: "Priya Shah · Web form",
+    exampleRequest: "Need a quote for 80 seats on Enterprise",
     steps: [
       {
         kind: "condition",
@@ -140,6 +148,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 80,
     createdAt: "2026-06-15",
     setupMinutes: 1,
+    exampleFrom: "Work Gmail · 9:00",
+    exampleRequest: "Yesterday: 14 threads, 3 still unanswered",
     steps: [{ kind: "action", nodeTypeId: "summarise-thread" }],
   },
   {
@@ -153,6 +163,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 70,
     createdAt: "2026-07-01",
     setupMinutes: 1,
+    exampleFrom: "Site form · webhook",
+    exampleRequest: "Demo request from acme.example, same email as yesterday",
     steps: [
       {
         kind: "condition",
@@ -179,6 +191,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 60,
     createdAt: "2026-07-15",
     setupMinutes: 2,
+    exampleFrom: "Jonas Keller · Email",
+    exampleRequest: "Can you confirm the refund landed on the card ending 4412?",
     steps: [
       { kind: "action", nodeTypeId: "draft-reply" },
       { kind: "action", nodeTypeId: "summarise-thread" },
@@ -195,6 +209,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 50,
     createdAt: "2026-08-01",
     setupMinutes: 2,
+    exampleFrom: "Billing · urgent",
+    exampleRequest: "Card declined twice. Account health is 41.",
     steps: [
       {
         kind: "condition",
@@ -232,6 +248,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 40,
     createdAt: "2026-08-20",
     setupMinutes: 2,
+    exampleFrom: "Mira Cole · Email",
+    exampleRequest: "Production checkout is down. Need someone now.",
     steps: [
       {
         kind: "condition",
@@ -264,6 +282,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 35,
     createdAt: "2026-09-01",
     setupMinutes: 2,
+    exampleFrom: "New account · Free plan",
+    exampleRequest: "Alex Rivera just signed up and has not invited a teammate.",
     steps: [
       {
         kind: "condition",
@@ -290,6 +310,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 30,
     createdAt: "2026-09-15",
     setupMinutes: 2,
+    exampleFrom: "Ticket 4821 · Nadia Brandt",
+    exampleRequest: "Need the customer record and the last three orders.",
     steps: [
       { kind: "action", nodeTypeId: "look-up-customer" },
       { kind: "action", nodeTypeId: "fetch-order-history" },
@@ -305,6 +327,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 25,
     createdAt: "2026-10-01",
     setupMinutes: 2,
+    exampleFrom: "Support inbox · high",
+    exampleRequest: "SSO login loops after the password reset.",
     steps: [
       {
         kind: "condition",
@@ -337,6 +361,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 20,
     createdAt: "2026-10-20",
     setupMinutes: 1,
+    exampleFrom: "Luis Ortega · Email",
+    exampleRequest: "No puedo entrar a mi cuenta desde ayer.",
     steps: [
       {
         kind: "condition",
@@ -363,6 +389,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 15,
     createdAt: "2026-11-01",
     setupMinutes: 2,
+    exampleFrom: "Monday 8:00 · scheduled",
+    exampleRequest: "Northwind health score dropped to 46 this week.",
     steps: [
       {
         kind: "condition",
@@ -390,6 +418,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 12,
     createdAt: "2026-03-01",
     setupMinutes: 2,
+    exampleFrom: "Contact form · webhook",
+    exampleRequest: "Please send the pricing PDF to hello@northwind.example",
     steps: [
       {
         kind: "condition",
@@ -417,6 +447,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 11,
     createdAt: "2026-03-02",
     setupMinutes: 2,
+    exampleFrom: "Schedule · 7:00",
+    exampleRequest: "Pull last week's orders and write the Monday note.",
     steps: [
       { kind: "action", nodeTypeId: "fetch-order-history" },
       { kind: "action", nodeTypeId: "summarise-thread" },
@@ -433,6 +465,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 10,
     createdAt: "2026-03-03",
     setupMinutes: 2,
+    exampleFrom: "Partner webhook",
+    exampleRequest: "Order 9182 marked shipped. Notify the buyer.",
     steps: [
       { kind: "action", nodeTypeId: "update-ticket-field" },
       { kind: "action", nodeTypeId: "send-email" },
@@ -449,6 +483,8 @@ export const TEMPLATES: WorkflowTemplate[] = [
     popularity: 9,
     createdAt: "2026-03-04",
     setupMinutes: 2,
+    exampleFrom: "Sam Okonkwo · Email",
+    exampleRequest: "Where is my replacement part? Order 7741.",
     steps: [
       { kind: "action", nodeTypeId: "look-up-customer" },
       { kind: "action", nodeTypeId: "draft-reply" },
@@ -529,6 +565,59 @@ export function previewTint(kind: PreviewKind): TypeTintKey {
   }
 }
 
+export type HumanStop = {
+  title: string;
+  detail: string;
+};
+
+/**
+ * Steps that wait for a person on the default settings.
+ * Classify intent always closes the flow and asks when it is unsure.
+ */
+export function templateHumanStops(template: WorkflowTemplate): HumanStop[] {
+  const stops: HumanStop[] = [];
+  for (const step of template.steps) {
+    if (step.kind !== "action") {
+      continue;
+    }
+    if (defaultNodeAutonomy(step.nodeTypeId) !== "ask") {
+      continue;
+    }
+    const definition = getNodeType(step.nodeTypeId);
+    stops.push({
+      title: definition?.title ?? step.nodeTypeId,
+      detail: definition?.subtitle ?? "Waits for your OK",
+    });
+  }
+  stops.push({
+    title: "Classify intent",
+    detail: "Asks you when it is unsure",
+  });
+  return stops;
+}
+
+/** Parallel to templatePreview: true where that chip is a human stop. */
+export function templatePreviewAsks(template: WorkflowTemplate): boolean[] {
+  const asks: boolean[] = [false];
+  for (const step of template.steps) {
+    if (step.kind === "condition") {
+      asks.push(false);
+      continue;
+    }
+    asks.push(defaultNodeAutonomy(step.nodeTypeId) === "ask");
+  }
+  asks.push(true);
+  return asks;
+}
+
+export function templateHumanLine(template: WorkflowTemplate): string {
+  const stops = templateHumanStops(template);
+  if (stops.length === 1) {
+    return `Asks you at ${stops[0]!.title}`;
+  }
+  return `Asks you at ${stops.map((stop) => stop.title).join(", ")}`;
+}
+
 export const PREVIEW_LABEL: Record<PreviewKind, string> = {
   trigger: "Trigger",
   condition: "If",
@@ -563,6 +652,8 @@ function matchesQuery(template: WorkflowTemplate, query: string): boolean {
     template.name,
     template.description,
     template.category,
+    template.exampleFrom,
+    template.exampleRequest,
     ...templateNodeIds(template).map((id) => getNodeType(id)?.title ?? id),
   ]
     .join("\n")

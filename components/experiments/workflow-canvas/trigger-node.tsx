@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { Zap } from "lucide-react";
-
 import { NodeShell } from "./node-shell";
 import { NodeTitle, type NodeTitleHandle } from "./node-title";
+import { PaletteIconTile } from "./node-palette";
 import { RunNodeFooter } from "./run/run-node-footer";
+import { triggerIconName } from "@/lib/experiments/workflow-canvas/node-types";
 import {
   triggerDisplayName,
   type FlowAction,
@@ -16,11 +16,7 @@ import type {
   StaleReason,
 } from "@/lib/experiments/workflow-canvas/run-machine";
 import type { PlanDiffKind } from "@/lib/experiments/workflow-canvas/plan-change";
-import {
-  color,
-  tokenStyle,
-  typeTint,
-} from "@/lib/experiments/workflow-canvas/tokens";
+import { color } from "@/lib/experiments/workflow-canvas/tokens";
 
 type TriggerNodeCardProps = {
   node: TriggerNode;
@@ -69,9 +65,9 @@ export function TriggerNodeCard({
   triggerPickerOpen = false,
   morphLayoutId,
 }: TriggerNodeCardProps) {
-  const tint = typeTint.trigger;
   const ticking = runState === "running";
   const titleRef = useRef<NodeTitleHandle>(null);
+  const icon = triggerIconName(node.nodeTypeId, node.title);
 
   return (
     <div
@@ -105,22 +101,7 @@ export function TriggerNodeCard({
           className="flex items-center gap-2.5"
           style={{ padding: 16 }}
         >
-          <span
-            className="flex shrink-0 items-center justify-center"
-            style={{
-              width: tokenStyle.iconTile.size,
-              height: tokenStyle.iconTile.size,
-              borderRadius: tokenStyle.iconTile.radius,
-              background: tint.tint,
-              color: tint.ink,
-            }}
-          >
-            <Zap
-              size={tokenStyle.iconTile.icon}
-              strokeWidth={tokenStyle.iconTile.stroke}
-              aria-hidden
-            />
-          </span>
+          <PaletteIconTile icon={icon} />
           <span className="min-w-0 flex-1 text-left">
             <NodeTitle
               ref={titleRef}

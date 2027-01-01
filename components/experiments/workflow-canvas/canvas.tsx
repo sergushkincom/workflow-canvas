@@ -1061,6 +1061,7 @@ export function WorkflowCanvas({
         ...box,
         label: "Classify intent",
         kind: "aiStep",
+        asksHuman: autonomyFor(askBelow) === "ask",
       });
       continue;
     }
@@ -1072,6 +1073,7 @@ export function WorkflowCanvas({
       ...box,
       label: stepDisplayName(step),
       kind: isConditionNode(step) ? "condition" : "neutral",
+      asksHuman: isActionNode(step) && step.autonomy === "ask",
     });
   }
 
