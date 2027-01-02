@@ -10,7 +10,7 @@ test("a deep link opens the revised plan", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Plan change" })).toBeVisible();
   await expect(page.getByText(caption)).toBeVisible();
   await expect(
-    page.getByRole("banner").getByText("Revised plan", { exact: true }),
+    page.locator("main header").getByText("Revised plan", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Showing what changed")).toBeVisible();
   await expect(page.locator("[data-plan-view='after']")).toBeVisible();

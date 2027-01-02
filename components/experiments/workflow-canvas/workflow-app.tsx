@@ -507,7 +507,7 @@ export function WorkflowApp({
           setModalOpen(true);
         }}
       />
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+      <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {showEditor && editor ? (
           <MorphEditorShell
             active={morph?.phase === "expand"}
@@ -544,7 +544,7 @@ export function WorkflowApp({
             onDiscardSaved={discardSaved}
           />
         )}
-      </div>
+      </main>
       {frozen ? null : (
         <TemplatesModal
           open={modalOpen}
